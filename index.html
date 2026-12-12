@@ -13,8 +13,9 @@
 <a class="skip" href="#main">Skip to content</a>
 <header class="mast">
   <div class="shell mastrow">
-    <a class="brand" href="#regions" aria-label="Kenya Roads Atlas home"><span class="brandmark" aria-hidden="true">≋</span>Kenya Roads Atlas</a>
+    <a class="brand" href="#findings" aria-label="Kenya Roads Atlas home"><span class="brandmark" aria-hidden="true">≋</span>Kenya Roads Atlas</a>
     <nav aria-label="Main navigation">
+      <a href="#findings" data-tab="findings">Findings</a>
       <a href="#regions" data-tab="regions">Regions</a>
       <a href="#explore" data-tab="explore">Explorer</a>
       <a href="#query" data-tab="query">SQL workspace</a>
@@ -24,6 +25,33 @@
 </header>
 <main id="main" class="shell">
   <p id="loading" role="status">Loading the county data…</p>
+  <section id="findings" class="view" hidden aria-labelledby="findings-title">
+    <div class="findings-lead">
+      <div><h1 id="findings-title">Mt. Kenya’s share of Kenya’s paved rural roads</h1>
+        <p>The ten Mt. Kenya and Aberdares counties have <strong>22.3% of Kenya’s residents</strong> and <strong>7.3% of its land</strong>. They account for <strong>42.6% of paved rural Class C kilometres</strong> in the provisional 2025 inventory.</p>
+        <div class="findings-actions"><a class="button findings-primary" href="#regions?network=class_c&amp;measure=index">Explore the comparison</a><button id="copy-whatsapp">Copy WhatsApp summary</button></div>
+        <span id="whatsapp-status" role="status"></span>
+      </div>
+      <div class="findings-gap"><h2>After matching population density</h2><strong>+9.0 <small>percentage points</small></strong>
+        <p>Matching each Mt. Kenya county to five similarly dense counties elsewhere gives an expected share of <b>33.6%</b>. The observed share is <b>42.6%</b>.</p>
+        <a href="#regions?network=class_c&amp;section=density">Inspect the county matches</a></div>
+    </div>
+    <section class="county-table findings-ranks"><h2>Mt. Kenya ranks first among seven regional blocs</h2>
+      <p>The Lake Region ranks second on the population-and-land index. It comes close on paved kilometres per unit of land, while Mt. Kenya has about twice as many paved kilometres per resident. The Lake Region is part of the other 37 counties.</p>
+      <div class="scroll"><table><caption class="sr">Provisional 2025 rural Class C road inventory</caption><thead><tr><th scope="col">Measure</th><th scope="col">Mt. Kenya · 10 counties</th><th scope="col">Rest of Kenya · 37</th><th scope="col">Lake Region · 14</th></tr></thead><tbody>
+        <tr><td>Paved km per 10,000 residents</td><td>1.85</td><td>0.72</td><td>0.90</td></tr>
+        <tr><td>Paved km per 100 km²</td><td>5.17</td><td>0.55</td><td>4.80</td></tr>
+        <tr><td>Share of the group’s Class C network paved</td><td>41.8%</td><td>13.0%</td><td>24.4%</td></tr>
+        <tr><td>Population-and-land index (Kenya = 1)</td><td>3.33</td><td>0.68</td><td>2.24</td></tr>
+      </tbody></table></div>
+    </section>
+    <div class="findings-notes">
+      <section><h2>What the density gap means</h2><p>The bloc has 2,199 paved km against an estimated 1,500 km across the same land area at its peers’ road densities. That leaves roughly <b>699 km above the benchmark</b>. Using three, five or seven peers per county gives a gap of 7.7 to 9.8 percentage points.</p></section>
+      <section><h2>Where other counties lead</h2><p>The ten highest-scoring counties outside Mt. Kenya together reach <b>3.24</b> on the combined index, close to Mt. Kenya’s <b>3.33</b>. Select the outside ten by road density alone and they lead Mt. Kenya by <b>6.51 to 5.17 paved km per 100 km²</b>. <a href="#regions?network=class_c&amp;measure=area">Compare by land area</a></p></section>
+      <section><h2>What the broader map shows</h2><p>On the estimated 2023 mapped paved network, Mt. Kenya’s share is <b>30.4%</b> against <b>23.3%</b> expected with five peers, a 7.1-point gap. The inventories cover different roads, so these figures cannot measure construction over time. <a href="#regions?network=mapped&amp;section=density">See the mapped comparison</a></p></section>
+    </div>
+    <p class="findings-limit">County-average population density alone leaves a gap in both comparisons. Terrain, traffic demand, settlement patterns and past investment could also matter. These figures cannot establish the cause. <a href="#sources">Data and methods</a></p>
+  </section>
   <section id="regions" class="view" hidden>
     <div class="heading"><div><h1>Mt. Kenya and the rest of Kenya</h1><p>Compare the ten Mt. Kenya and Aberdares counties with the other 37 and the strongest regional peer.</p></div><button class="share" data-share>Copy comparison link</button></div>
     <div class="region-filters">
@@ -127,6 +155,20 @@
     </div>
   </section>
 </main>
+<dialog id="whatsapp-dialog" aria-labelledby="whatsapp-title"><h2 id="whatsapp-title">WhatsApp summary</h2><label for="whatsapp-text">Copy this message</label>
+<textarea id="whatsapp-text" readonly rows="10">How much of Kenya’s rural tarmac is in Mt. Kenya?
+
+The ten Mt. Kenya and Aberdares counties have 22.3% of Kenya’s people and 7.3% of its land, but 42.6% of its paved rural Class C kilometres (2025 provisional figures).
+
+Could population density explain it? Comparing each county with five similarly dense counties elsewhere gives an expected share of 33.6%. The 9-point gap works out to about 699 km above that benchmark.
+
+Mt. Kenya ranks first among seven regional blocs, followed by the Lake Region. But the ten counties outside Mt. Kenya with the densest paved rural networks have 6.51 km per 100 km², ahead of Mt. Kenya’s 5.17.
+
+The broader 2023 paved-road map also shows a gap, with 30.4% observed against 23.3% expected. Both comparisons show a disparity. Neither tells us what caused it.
+
+Explore the atlas
+https://kil-uti.github.io/kenya-roads-atlas/</textarea>
+<button id="whatsapp-close">Done</button></dialog>
 <dialog id="chooser" aria-labelledby="chooser-title"><div class="sectionhead"><h2 id="chooser-title">Choose counties</h2><button id="done">Done</button></div>
   <input id="county-find" type="search" aria-label="Search counties to select" placeholder="Search 47 counties"><div id="choices"></div></dialog>
 <dialog id="linkbox" aria-labelledby="link-title"><h2 id="link-title">Share this analysis</h2><label for="share-url">Analysis link</label><input id="share-url" readonly><button id="close-link">Done</button></dialog>
