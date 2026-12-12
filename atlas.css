@@ -32,6 +32,10 @@
 .findings-lead h1{font-size:clamp(2.4rem,4.4vw,4.1rem);line-height:1.04;letter-spacing:-.055em;max-width:19ch;margin:0}
 .findings-lead p,.findings-ranks p,.findings-notes p,.findings-limit{line-height:1.55}
 .findings-lead>div:first-child p{font-size:1.08rem;max-width:60ch;margin:1.1rem 0}
+.road-scope{margin:1rem 0;padding:1rem 1.15rem;background:#e7f2ed;border-left:4px solid var(--teal);border-radius:.3rem;color:var(--deep)}
+.road-scope h2{font-size:1.18rem;line-height:1.3;margin:0}
+.findings-lead .road-scope p{margin:.6rem 0;font-size:1rem}
+.road-scope small{display:block;font-size:.87rem;line-height:1.55}
 .findings-lead .findings-primary{display:inline-block;background:var(--deep);color:white;border-color:var(--deep)}
 .findings-gap{background:var(--deep);color:white;border-radius:.8rem;padding:clamp(1.25rem,2.7vw,2.25rem)}
 .findings-gap h2{font-size:1.05rem;letter-spacing:0;margin:0}
