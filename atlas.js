@@ -13,7 +13,7 @@ const blocs = {
   "Narok–Kajiado": [33,34]
 };
 const mountName = "Mt. Kenya and Aberdares";
-const economy = {network:"class_c",groups:"province"};
+const economy = {network:"class_c",groups:"province",benchmark:"all"};
 // County codes outside the atlas's ten-county Mt. Kenya bloc, grouped by former province.
 const outsideProvinces = {
   "Coast":[1,2,3,4,5,6], "Eastern (outside Mt. Kenya)":[10,11,15,16,17],
@@ -69,6 +69,7 @@ function stateURL(){
   const u=new URL(location.href),p=new URLSearchParams();
   if(s.tab==="economy"){
     p.set("network",economy.network);p.set("groups",economy.groups);
+    if(economy.benchmark!=="all")p.set("benchmark",economy.benchmark);
   }
   if(s.tab==="regions"){
     p.set("network",regional.network);p.set("measure",regional.metric);
@@ -94,6 +95,7 @@ function readURL(){
     const params=new URLSearchParams(pos<0?"":hash.slice(pos+1));
     economy.network=params.get("network")==="mapped"?"mapped":"class_c";
     economy.groups=params.get("groups")==="bloc"?"bloc":"province";
+    economy.benchmark=params.get("benchmark")==="outside-capital"?"outside-capital":"all";
   }
   if(pos<0)return;
   const p=new URLSearchParams(hash.slice(pos+1));
@@ -131,12 +133,12 @@ function focusDensity(){
   $("density-title").focus({preventScroll:true});
   $("density-panel").scrollIntoView({block:"start"});
 }
-function economicResult(name,members,col){
+function economicResult(name,members,col,base){
   const totals=pool(members);
-  const outputShare=100*totals.gcp_2024_ksh_million/national.gcp_2024_ksh_million;
-  const actual=totals[col],expected=national[col]*outputShare/100;
+  const outputShare=100*totals.gcp_2024_ksh_million/base.gcp_2024_ksh_million;
+  const actual=totals[col],expected=base[col]*outputShare/100;
   return {name,members,outputBn:totals.gcp_2024_ksh_million/1000,outputShare,actual,
-    roadShare:100*actual/national[col],expected,gap:actual-expected,difference:100*(actual-expected)/expected};
+    roadShare:100*actual/base[col],expected,gap:actual-expected,difference:100*(actual-expected)/expected};
 }
 function signed(v,precision=1){
   return (v>0?"+":v<0?"−":"")+fmt(Math.abs(v),precision);
@@ -146,7 +148,8 @@ function economicTable(id,caption,results){
   table.createCaption().textContent=caption;
   table.caption.className="sr";
   const header=table.createTHead().insertRow();
-  for(const label of ["Area","Counties","GCP (KSh bn)","Output share","Road share","Actual km","Expected km","Gap (km)","Gap (%)"]){
+  const otherHeader=economy.benchmark==="all"?"Gap excl. Nairobi (%)":"Gap incl. Nairobi (%)";
+  for(const label of ["Area","Counties","GCP (KSh bn)","Output share","Road share","Actual km","Expected km","Gap (km)","Gap (%)",otherHeader]){
     const cell=textEl("th",label);cell.scope="col";header.append(cell);
   }
   const body=table.createTBody();
@@ -154,10 +157,13 @@ function economicTable(id,caption,results){
     const line=body.insertRow();
     const name=textEl("th",r.name);name.scope="row";line.append(name);
     const values=[r.members.length,fmt(r.outputBn,1),fmt(r.outputShare,1)+"%",fmt(r.roadShare,1)+"%",
-      fmt(r.actual,1),fmt(r.expected,1),signed(r.gap),signed(r.difference)+"%"];
+      fmt(r.actual,1),fmt(r.expected,1),signed(r.gap),displayGap(r.difference),r.other?displayGap(r.other.difference):"—"];
     for(const v of values)line.insertCell().textContent=v;
   }
   $(id).replaceChildren(table);
+}
+function displayGap(v){
+  return signed(v,Math.abs(v)>99.9&&Math.abs(v)<100?2:1)+"%";
 }
 function economicBars(results){
   const box=$("econ-bars");box.replaceChildren();
@@ -177,35 +183,62 @@ function renderEconomy(){
   const mountIds=blocs[mountName];
   const mount=rows.filter(r=>mountIds.includes(Number(r.county_code)));
   const rest=rows.filter(r=>!mountIds.includes(Number(r.county_code)));
-  const mt=economicResult(mountName,mount,col),outside=economicResult("Rest of Kenya",rest,col);
+  const noCapital=pool(rows.filter(r=>r.county_code!=="047"));
+  const exclude=economy.benchmark==="outside-capital";
+  const base=exclude?noCapital:national;
+  function compare(name,members){
+    const all=economicResult(name,members,col,national);
+    const subset=members.filter(r=>r.county_code!=="047");
+    const reduced=subset.length?economicResult(name,subset,col,noCapital):null;
+    const selected=exclude?reduced:all;
+    return selected&&{...selected,all,reduced,other:exclude?all:reduced};
+  }
+  const mt=compare(mountName,mount),outside=compare("Rest of Kenya",rest);
   const pair=[mt,outside];
   const ordered=(a,b)=>b.gap-a.gap||a.name.localeCompare(b.name);
-  const counties=mount.map(r=>economicResult(r.county,[r],col)).sort(ordered);
+  const counties=mount.map(r=>compare(r.county,[r])).sort(ordered);
   const byBloc=economy.groups==="bloc";
   const memberships=byBloc?Object.fromEntries(Object.entries(blocs).filter(([name])=>name!==mountName)):outsideProvinces;
   const regions=Object.entries(memberships).map(([name,ids])=>
-    economicResult(name,rest.filter(r=>ids.includes(Number(r.county_code))),col));
+    compare(name,rest.filter(r=>ids.includes(Number(r.county_code))))).filter(Boolean);
   if(byBloc){
     const covered=new Set(regions.flatMap(r=>r.members));
-    const ungrouped=rest.filter(r=>!covered.has(r));
-    if(ungrouped.length)regions.push(economicResult("Outside the listed blocs (Nairobi)",ungrouped,col));
+    const ungrouped=outside.members.filter(r=>!covered.has(r));
+    if(ungrouped.length)regions.push(compare("Nairobi (outside the listed blocs)",ungrouped));
   }
   regions.sort(ordered);
   $("econ-network").value=economy.network;$("econ-groups").value=economy.groups;
+  $("econ-benchmark").value=economy.benchmark;
+  $("econ-chart-title").textContent=exclude?"Shares across the 46 counties excluding Nairobi":"Share of the national total";
+  $("econ-comparison-title").textContent="Mt. Kenya and the other "+outside.members.length+" counties combined";
   economicBars(pair);
   const points=mt.roadShare-mt.outputShare;
   $("econ-headline").textContent=signed(points,2)+" percentage points";
   $("econ-takeaway").textContent="For every 100 km of this paved network, "+fmt(mt.roadShare,2)+" km lie in Mt. Kenya. Its output share would imply "+fmt(mt.outputShare,2)+" km. Across the network that amounts to "+fmt(mt.gap,0)+" additional kilometres, or "+fmt(mt.difference,1)+"% above the output benchmark.";
   const nairobi=byCode.get("047");
-  const noCityExpected=(national[col]-nairobi[col])*mt.outputBn*1000/(national.gcp_2024_ksh_million-nairobi.gcp_2024_ksh_million);
-  $("econ-sensitivity").textContent="Nairobi accounts for "+fmt(100*nairobi.gcp_2024_ksh_million/national.gcp_2024_ksh_million,1)+"% of output and "+fmt(nairobi[col],1)+" paved km in this inventory. Excluding Nairobi from both national totals leaves Mt. Kenya "+fmt(100*(mt.actual/noCityExpected-1),1)+"% above the revised benchmark.";
-  $("econ-base").textContent="Kenya’s counties produced KSh "+fmt(national.gcp_2024_ksh_million/1000000,2)+" trillion in 2024. The selected inventory covers "+fmt(national[col],1)+" paved km. Both shares use all 47 counties.";
+  $("econ-sensitivity").textContent="Across the rest of Kenya, "+fmt(outside.roadShare,1)+"% of the paved kilometres sit alongside "+fmt(outside.outputShare,1)+"% of economic output. That amounts to "+fmt(-outside.gap,0)+" km below the benchmark ("+displayGap(outside.difference)+").";
+  $("econ-base").textContent="The "+(exclude?"46 counties outside Nairobi":"47 counties")+" produced KSh "+fmt(base.gcp_2024_ksh_million/1000000,2)+" trillion in 2024 and account for "+fmt(base[col],1)+" paved km in this inventory.";
+  const city=economicResult("Nairobi",[nairobi],col,national);
+  const {all,reduced}=mt;
+  $("econ-nairobi-scope").textContent="Nairobi produced KSh "+fmt(city.outputBn/1000,2)+" trillion ("+fmt(city.outputShare,1)+"% of county output). It accounts for "+fmt(city.actual,1)+" of "+fmt(national[col],1)+" paved km ("+fmt(city.roadShare,2)+"%) in this inventory. "+(economy.network==="class_c"?"The rural Class C inventory omits the city’s urban street network.":"The broader mapped inventory includes urban roads.");
+  $("econ-nairobi-result").textContent="Removing Nairobi from both totals raises Mt. Kenya’s output share from "+fmt(all.outputShare,2)+"% to "+fmt(reduced.outputShare,2)+"%. Its road share goes from "+fmt(all.roadShare,2)+"% to "+fmt(reduced.roadShare,2)+"%. The same "+fmt(mt.actual,1)+" actual km are compared with "+fmt(all.expected,1)+" km including Nairobi and "+fmt(reduced.expected,1)+" km excluding it. The gap falls from "+fmt(all.gap,1)+" to "+fmt(reduced.gap,1)+" km, a "+fmt(100*(1-reduced.gap/all.gap),1)+"% reduction. Mt. Kenya is "+fmt(reduced.difference,1)+"% above the revised expectation.";
+  const crossed=counties.filter(r=>r.all.gap>0&&r.reduced.gap<0);
+  const listNames=new Intl.ListFormat("en",{style:"long",type:"conjunction"});
+  $("econ-nairobi-flips").textContent=counties.filter(r=>r.reduced.gap>0).length+" of ten Mt. Kenya counties still exceed the benchmark without Nairobi. "+listNames.format(crossed.map(r=>r.name))+" move below it. The other 36 counties together record "+fmt(outside.reduced.actual,1)+" km against "+fmt(outside.reduced.expected,1)+" expected ("+displayGap(outside.reduced.difference)+").";
+  const rankedByPercent=[...counties].sort((a,b)=>b.difference-a.difference);
   const below=counties.filter(r=>r.gap<0);
-  $("econ-county-note").textContent=counties.filter(r=>r.gap>0).length+" of the ten counties exceed the output benchmark. "+counties[0].name+" has the largest positive gap ("+signed(counties[0].gap)+" km). "+below.map(r=>r.name+" falls "+fmt(-r.gap,1)+" km below its benchmark.").join(" ");
+  $("econ-county-note").textContent=counties.filter(r=>r.gap>0).length+" of the ten counties exceed the selected benchmark. "+listNames.format(below.map(r=>r.name+" ("+signed(r.gap)+" km)"))+" "+(below.length===1?"falls":"fall")+" below it. The table orders the counties by their gap in kilometres.";
+  const leaders=counties.slice(0,3);
+  const leadingGap=leaders.reduce((total,r)=>total+r.gap,0);
+  $("econ-concentration").textContent=listNames.format(leaders.map(r=>r.name))+" together account for "+fmt(leadingGap,1)+" km of the bloc’s "+fmt(mt.gap,1)+" km net gap ("+fmt(100*leadingGap/mt.gap,1)+"%). Relative to its own output, "+rankedByPercent[0].name+" is furthest above expectation at "+displayGap(rankedByPercent[0].difference)+".";
   $("econ-region-note").textContent=byBloc?
     "The Regions tab uses these economic blocs. Seven counties belong to two blocs, so adding the rows would count them twice. The combined benchmark above counts each once.":
-    "Each of the 37 counties appears once. Eastern and Rift Valley exclude their Mt. Kenya members. These seven rows sum to the rest-of-Kenya total before rounding.";
-  $("econ-region-note").textContent+=" "+regions[0].name+" has the largest positive gap in this grouping ("+signed(regions[0].gap)+" km).";
+    "Each of the "+outside.members.length+" counties appears once. Eastern and Rift Valley exclude their Mt. Kenya members. These "+regions.length+" rows sum to the rest-of-Kenya total before rounding.";
+  const regionalRates=[...regions].sort((a,b)=>b.difference-a.difference);
+  const reading=(subset,direction)=>subset.length?listNames.format(subset.map(r=>r.name+" ("+displayGap(r.difference)+")"))+" "+(subset.length===1?"is":"are")+" "+direction+" the selected benchmark.":"";
+  $("econ-region-reading").textContent=[reading(regionalRates.filter(r=>r.gap>0),"above"),reading(regionalRates.filter(r=>r.gap<0),"below")].join(" ").trim();
+  const changed=regions.filter(r=>r.reduced&&r.all.gap>0&&r.reduced.gap<0);
+  $("econ-region-crossing").textContent=changed.length?listNames.format(changed.map(r=>r.name+" ("+displayGap(r.all.difference)+" to "+displayGap(r.reduced.difference)+")"))+" "+(changed.length===1?"moves":"move")+" from above to below expectation when Nairobi is excluded.":"Every region shown in both benchmarks stays on the same side of its expected road length when Nairobi is excluded.";
   economicTable("econ-summary-table","Mt. Kenya versus the rest of Kenya",pair);
   economicTable("econ-mount-table","Ten Mt. Kenya counties, ranked by the gap in kilometres",counties);
   economicTable("econ-region-table","Regions outside Mt. Kenya, ranked by the gap in kilometres",regions);
@@ -217,10 +250,12 @@ function renderEconomy(){
     const records=[];
     for(const [scope,results] of [["national comparison",pair],["Mt. Kenya county",counties],[economy.groups,regions]]){
       for(const r of results)records.push([economy.network,scope,r.name,r.members.length,
-        r.members.map(m=>m.county_code).sort().join(" "),r.outputBn,r.outputShare,r.roadShare,r.actual,r.expected,r.gap,r.difference]);
+        r.members.map(m=>m.county_code).sort().join(" "),r.outputBn,100*r.outputBn*1000/national.gcp_2024_ksh_million,100*r.actual/national[col],r.actual,r.expected,r.gap,r.difference,
+        economy.benchmark,r.outputShare,r.roadShare,r.all.difference,r.reduced?.difference??null]);
     }
     downloadCSV("Kenya_Roads_Economic_Output_Comparison_2026-12-12.csv",
-      ["network","group_type","area","counties","county_codes","gcp_2024_ksh_bn","national_output_pct","national_paved_pct","actual_paved_km","expected_paved_km","gap_km","gap_pct_of_expected"],records);
+      ["network","group_type","area","counties","county_codes","gcp_2024_ksh_bn","national_output_pct","national_paved_pct","actual_paved_km","expected_paved_km","gap_km","gap_pct_of_expected",
+        "benchmark","benchmark_output_share_pct","benchmark_road_share_pct","gap_pct_including_nairobi","gap_pct_excluding_nairobi"],records);
   };
 }
 function regionMetricKeys(){
@@ -440,6 +475,7 @@ async function share(){
 function bind(){
   $("econ-network").onchange=e=>{economy.network=e.target.value;renderEconomy();track()};
   $("econ-groups").onchange=e=>{economy.groups=e.target.value;renderEconomy();track()};
+  $("econ-benchmark").onchange=e=>{economy.benchmark=e.target.value;renderEconomy();track()};
   $("density-k").onchange=e=>{regional.peers=Number(e.target.value);regional.section="density";renderRegions();track()};
   $("density-jump").onclick=e=>{if(e.currentTarget.hash===location.hash)focusDensity()};
   $("region-metric").onchange=e=>{regional.metric=e.target.value;renderRegions();track()};
