@@ -198,6 +198,7 @@ function renderEconomy(){
   const ordered=(a,b)=>b.gap-a.gap||a.name.localeCompare(b.name);
   const counties=mount.map(r=>compare(r.county,[r])).sort(ordered);
   const byBloc=economy.groups==="bloc";
+  $("econ-north-rift").hidden=!(byBloc && economy.network==="class_c");
   const memberships=byBloc?Object.fromEntries(Object.entries(blocs).filter(([name])=>name!==mountName)):outsideProvinces;
   const regions=Object.entries(memberships).map(([name,ids])=>
     compare(name,rest.filter(r=>ids.includes(Number(r.county_code))))).filter(Boolean);

@@ -29,15 +29,17 @@
   <section id="findings" class="view" hidden aria-labelledby="findings-title">
     <div class="findings-lead">
       <div><h1 id="findings-title">Mt. Kenya’s share of Kenya’s paved rural roads</h1>
-        <p>The ten Mt. Kenya and Aberdares counties have <strong>22.3% of Kenya’s residents</strong> and <strong>7.3% of its land</strong>. They account for <strong>42.6% of paved rural Class C kilometres</strong> in the provisional 2025 inventory.</p>
+        <p>For every 100 km of rural Class C road recorded in Kenya in 2025, about <strong>19 km</strong> were in the ten Mt. Kenya and Aberdares counties, including Kiambu. For every 100 km of that network that was paved, <strong>43 km</strong> were in those counties.</p>
+        <p>The provisional inventory records pavement on <strong>41.8%</strong> of the bloc’s rural Class C network and <strong>13.0%</strong> across the other 37 counties.</p>
         <a class="button findings-primary" href="#regions?network=class_c&amp;measure=index">Explore the comparison</a>
       </div>
       <div class="findings-gap"><h2>After matching population density</h2><strong>+9.0 <small>percentage points</small></strong>
         <p>Matching each Mt. Kenya county to five similarly dense counties elsewhere gives an expected share of <b>33.6%</b>. The observed share is <b>42.6%</b>.</p>
         <a href="#regions?network=class_c&amp;section=density">Inspect the county matches</a></div>
     </div>
-    <section class="county-table findings-ranks"><h2>Mt. Kenya ranks first among seven regional blocs</h2>
-      <p>The Lake Region ranks second on the population-and-land index. It comes close on paved kilometres per unit of land, while Mt. Kenya has about twice as many paved kilometres per resident. The Lake Region is part of the other 37 counties.</p>
+    <section class="county-table findings-ranks"><h2>Mt. Kenya has 2.58 times as much paved rural Class C road per resident as the rest of Kenya</h2>
+      <p>Mt. Kenya has 2,199.1 paved km for 11.91 million residents, or <b>1.85 km per 10,000 people</b>. The other 37 counties have 2,964.6 km for 41.42 million residents, or <b>0.72 km per 10,000</b>. The Kenya-wide rate is <b>0.97</b>. Each rate divides the group’s paved kilometres by its total projected 2025 population. <a href="#regions?network=class_c&amp;measure=capita">Compare all seven blocs per resident</a>.</p>
+      <p>North Rift is the closest bloc on a per-person basis at <b>1.28 km per 10,000</b>. The Lake Region comes closest on paved kilometres per unit of land and ranks second on the combined population-and-land index. Both are part of the rest-of-Kenya comparison.</p>
       <div class="scroll"><table><caption class="sr">Provisional 2025 rural Class C road inventory</caption><thead><tr><th scope="col">Measure</th><th scope="col">Mt. Kenya · 10 counties</th><th scope="col">Rest of Kenya · 37</th><th scope="col">Lake Region · 14</th></tr></thead><tbody>
         <tr><td>Paved km per 10,000 residents</td><td>1.85</td><td>0.72</td><td>0.90</td></tr>
         <tr><td>Paved km per 100 km²</td><td>5.17</td><td>0.55</td><td>4.80</td></tr>
@@ -50,7 +52,11 @@
       <section><h2>Where other counties lead</h2><p>The ten highest-scoring counties outside Mt. Kenya together reach <b>3.24</b> on the combined index, close to Mt. Kenya’s <b>3.33</b>. Select the outside ten by road density alone and they lead Mt. Kenya by <b>6.51 to 5.17 paved km per 100 km²</b>. <a href="#regions?network=class_c&amp;measure=area">Compare by land area</a></p></section>
       <section><h2>What the broader map shows</h2><p>On the estimated 2023 mapped paved network, Mt. Kenya’s share is <b>30.4%</b> against <b>23.3%</b> expected with five peers, a 7.1-point gap. The inventories cover different roads, so these figures cannot measure construction over time. <a href="#regions?network=mapped&amp;section=density">See the mapped comparison</a></p></section>
     </div>
-    <p class="findings-limit">The ten counties also produced 23.7% of Kenya’s measured county output in 2024. Their share of paved rural Class C roads was 42.6%. <a href="#economy">Compare economic output and paved roads by county and region</a>.</p>
+    <section class="county-table findings-ranks"><h2>Mt. Kenya has 510 km more than its output share implies when Nairobi is excluded</h2>
+      <p>The ten counties produced <b>23.7%</b> of Kenya’s county economic output in 2024 and held <b>42.6%</b> of its paved rural Class C roads in 2025. Nairobi alone produced 27.4% of output and recorded just 0.5 km in this rural inventory. Excluding Nairobi raises Mt. Kenya’s expected length from 1,226 to 1,689 km. Its recorded 2,199 km still exceed that benchmark by <b>510 km, or 30.2%</b>. <a href="#economy">Compare economic output and paved roads by county and region</a>.</p>
+      <p>Seven of the ten exceed the revised output benchmark. Kiambu has 387.6 km against 389.7 km expected. Murang’a, Nyeri and Laikipia together account for about 459 km of the bloc’s 510 km surplus.</p>
+      <p>North Rift is the only other bloc above the revised output benchmark, at <b>24.4% above</b>. The Lake Region moves from 35.6% above when Nairobi is included to 1.6% below when it is excluded. <a href="#economy?network=class_c&amp;groups=bloc&amp;benchmark=outside-capital">See the regional gaps and North Rift’s history</a>.</p>
+    </section>
     <p class="findings-limit">County-average population density alone leaves a gap in both comparisons. Terrain, traffic demand, settlement patterns and past investment could also matter. These figures cannot establish the cause. <a href="#sources">Data and methods</a></p>
   </section>
   <section id="economy" class="view" hidden aria-labelledby="economy-title">
@@ -69,6 +75,11 @@
     <section class="county-table econ-table"><div class="sectionhead"><div><h2>The rest of Kenya by region</h2><p id="econ-region-note"></p><p id="econ-region-reading"></p><p id="econ-region-crossing"></p></div>
       <label class="inline">Group by <select id="econ-groups"><option value="province">Former province</option><option value="bloc">Economic bloc</option></select></label></div>
       <div id="econ-region-table" class="scroll region-scroll"></div>
+      <div id="econ-north-rift" hidden><h3>Why North Rift stands out in the rural Class C inventory</h3>
+        <p>With Nairobi excluded, North Rift is the only bloc outside Mt. Kenya above both benchmarks. It has 1.28 paved km per 10,000 residents, 19.6% above the 46-county rate. Its 869.4 paved km are 24.4% above what its economic output would predict.</p>
+        <p>Baringo has 185.1 paved km against 56.6 km expected from output. Uasin Gishu has 266.2 km against 181.9 km expected. Together they account for 213 km above expectation. The other six North Rift counties together fall 42 km short, leaving the bloc about 171 km ahead.</p>
+        <p>North Rift was the political home of Daniel arap Moi, Kenya’s longest-serving president (1978–2002), who represented Baringo Central. Historical research found that paving shifted towards Kalenjin districts during single-party rule under Moi. That history offers a plausible explanation for part of the surplus. The 2025 inventory records the length paved, without dating individual projects. <a href="https://parliament.go.ke/sites/default/files/2020-02/VOTES%20AND%20PROCEEDINGS%20-%20MONDAY%2010.2.2020%20SPECIAL%20SITTING.pdf#page=7">Kenyan Parliament on Moi’s tenure</a> · <a href="https://www.aeaweb.org/articles?id=10.1257/aer.20131031">Burgess et al., The Value of Democracy</a>.</p>
+      </div>
       <details><summary>Which counties are in each region?</summary><dl id="econ-members"></dl></details>
     </section>
     <section class="county-table econ-method"><h2>How the output benchmark works</h2>
