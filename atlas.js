@@ -1,0 +1,291 @@
+"use strict";
+const $ = id => document.getElementById(id);
+const ns = "http://www.w3.org/2000/svg";
+const palette = ["#486679","#618998","#77ada7","#9bc8ab","#c9dd92","#f0d170"];
+const groups = {central:["018","019","020","021","022"],ukambani:["015","016","017"]};
+const blocs = {
+  "Mt. Kenya and Aberdares": [12,13,14,18,19,20,21,22,31,32],
+  "Lake Region": [26,29,35,36,37,38,39,40,41,42,43,44,45,46],
+  "North Rift": [23,24,25,26,27,28,29,30],
+  "Coast": [1,2,3,4,5,6],
+  "South Eastern": [15,16,17],
+  "Frontier Counties": [4,5,7,8,9,10,11,23,24,25],
+  "Narok–Kajiado": [33,34]
+};
+const mountName = "Mt. Kenya and Aberdares";
+const regional = {network:"class_c",metric:"index"};
+const measures = {
+  capita:{name:"Paved km per 10,000 residents",short:"km / 10k residents",method:"Paved kilometres divided by total residents, multiplied by 10,000.",calc:(r,k)=>10000*r[k]/r.population_2025},
+  area:{name:"Paved km per 100 km²",short:"km / 100 km²",method:"Paved kilometres divided by census land area, multiplied by 100.",calc:(r,k)=>100*r[k]/r.land_km2},
+  share:{name:"Share of Class C network paved",short:"% paved",method:"Paved rural Class C kilometres divided by total rural Class C kilometres, multiplied by 100.",calc:r=>100*r.class_c_paved_km/r.class_c_total_km},
+  index:{name:"Population and land index",short:"× Kenya",method:"Divide paved kilometres by the square root of residents times land area. Divide again by Kenya’s pooled index. Kenya equals 1.",calc:(r,k)=>r[k]/Math.sqrt(r.population_2025*r.land_km2)/(national[k]/Math.sqrt(national.population_2025*national.land_km2))},
+  gcp:{name:"Paved km per KSh billion of GCP",short:"km / KSh bn",method:"Paved kilometres divided by 2024 gross county product, expressed in billions of Kenyan shillings.",calc:(r,k)=>1000*r[k]/r.gcp_2024_ksh_million},
+  km:{name:"Total paved kilometres",short:"km",method:"Sum of the paved kilometres recorded or estimated for the chosen network.",calc:(r,k)=>r[k]}
+};
+const schema = {county:"County name",county_code:"Three-digit county code, stored as text",population_2025:"Projected total residents",land_km2:"Census land area in km²",gcp_2024_ksh_million:"Nominal 2024 GCP in KSh millions",class_c_total_km:"All rural Class C kilometres",class_c_paved_km:"Paved rural Class C kilometres",mapped_paved_km:"Estimated paved kilometres in the 2023 mapped network"};
+const nums = Object.keys(schema).slice(2);
+const examples = {
+  rank:"SELECT county, class_c_paved_km,\n       class_c_total_km,\n       ROUND(100.0 * class_c_paved_km /\n             class_c_total_km, 1) AS paved_pct\nFROM counties\nWHERE class_c_total_km >= 100\nORDER BY paved_pct DESC;",
+  groups:"WITH regions AS (\n  SELECT CASE\n    WHEN county_code BETWEEN '018' AND '022' THEN 'Former Central Province'\n    WHEN county_code BETWEEN '015' AND '017' THEN 'Ukambani'\n    ELSE 'Other counties' END AS region, *\n  FROM counties\n)\nSELECT region, COUNT(*) AS counties,\n       ROUND(10000.0 * SUM(class_c_paved_km) /\n             SUM(population_2025), 2) AS km_per_10000\nFROM regions\nGROUP BY region\nORDER BY km_per_10000 DESC;",
+  density:"SELECT county, population_2025,\n       ROUND(land_km2, 0) AS land_km2,\n       class_c_paved_km, class_c_total_km\nFROM counties\nWHERE population_2025 BETWEEN 1000000 AND 1400000\nORDER BY population_2025;"
+};
+const s={tab:"explore",network:"class_c",metric:"capita",bench:"kenya",ids:new Set(),sort:"value",desc:true,find:"",only:false,sql:examples.rank};
+let features=[],rows=[],national={},byCode=new Map(),visible=[],lastSQL=null,worker=null,timeLimit=null,zoom=1,toastTimer;
+const textEl=(tag,content)=>{const e=document.createElement(tag);e.textContent=content;return e};
+const keyText=v=>v.toLowerCase().replace(/[^a-z0-9]/g,"");
+const fmt=(v,n=2)=>Number(v).toLocaleString("en-KE",{maximumFractionDigits:n});
+const kmKey=()=>s.network+"_paved_km";
+const value=r=>measures[s.metric].calc(r,kmKey());
+function pool(set){
+  const result=Object.fromEntries(nums.map(k=>[k,0]));
+  for(const r of set)for(const k of nums)result[k]+=r[k];
+  return result;
+}
+function number(v){return fmt(v,s.metric==="km"||s.metric==="share"?1:2)}
+function cuts(){
+  if(s.metric==="index")return [.25,.5,1,2,4];
+  if(s.metric==="share")return [5,15,30,45,60];
+  if(s.metric==="km")return s.network==="mapped"?[150,350,650,1000,1600]:[25,75,125,200,300];
+  if(s.metric==="area")return s.network==="mapped"?[1,3,10,25,50]:[.1,.5,2,5,10];
+  if(s.metric==="gcp")return s.network==="mapped"?[1,2,3,4,5]:[.1,.25,.5,.75,1];
+  return s.network==="mapped"?[3,5,7,10,15]:[.25,.5,1,2,3];
+}
+function groupTitle(){
+  if(!s.ids.size||s.ids.size===47)return "All Kenya";
+  if(s.ids.size===1)return byCode.get([...s.ids][0]).county;
+  for(const [k,ids] of Object.entries(groups))if(ids.length===s.ids.size&&ids.every(id=>s.ids.has(id)))return k==="central"?"Former Central Province":"Ukambani";
+  return s.ids.size+" selected counties";
+}
+function stateURL(){
+  const u=new URL(location.href),p=new URLSearchParams();
+  if(s.tab==="regions"){p.set("network",regional.network);p.set("measure",regional.metric)}
+  if(s.tab==="query")p.set("sql",s.sql);
+  if(s.tab==="explore"){
+    p.set("network",s.network);p.set("measure",s.metric);p.set("benchmark",s.bench);
+    if(s.ids.size)p.set("counties",[...s.ids].sort().join(","));
+    if(s.find)p.set("find",s.find);
+    if(s.only)p.set("selected","1");
+    p.set("order",s.sort+"."+ (s.desc?"desc":"asc"));
+  }
+  u.hash=s.tab+(p.size?"?"+p.toString():"");return u.href;
+}
+function track(){history.replaceState(null,"",stateURL())}
+function readURL(){
+  const hash=location.hash.slice(1),pos=hash.indexOf("?");
+  const tab=pos<0?hash:hash.slice(0,pos);s.tab=["explore","query","sources","regions"].includes(tab)?tab:"regions";
+  if(pos<0)return;
+  const p=new URLSearchParams(hash.slice(pos+1));
+  if(s.tab==="regions"){
+    regional.network=p.get("network")==="mapped"?"mapped":"class_c";
+    regional.metric=regionMetricKeys().includes(p.get("measure"))?p.get("measure"):"index";
+  }
+  if(s.tab==="query"&&p.has("sql"))s.sql=p.get("sql").slice(0,16000);
+  if(s.tab!=="explore")return;
+  s.network=p.get("network")==="mapped"?"mapped":"class_c";
+  s.metric=Object.hasOwn(measures,p.get("measure"))?p.get("measure"):"capita";
+  if(s.metric==="share"&&s.network==="mapped")s.metric="capita";
+  s.bench=p.get("benchmark")==="rest"?"rest":"kenya";
+  s.ids=new Set((p.get("counties")||"").split(",").filter(id=>byCode.has(id)));
+  s.find=(p.get("find")||"").slice(0,100);s.only=p.get("selected")==="1";
+  const [sort,dir]=(p.get("order")||"value.desc").split(".");
+  s.sort=["value","km","county","people"].includes(sort)?sort:"value";s.desc=dir!=="asc";
+}
+function page(){
+  readURL();
+  document.querySelectorAll(".view").forEach(v=>{v.hidden=v.id!==s.tab});
+  document.querySelectorAll("[data-tab]").forEach(a=>{if(a.dataset.tab===s.tab)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});
+  if($("sql").value!==s.sql){$("sql").value=s.sql;invalidateSQL();}
+  if(s.tab==="explore")render();
+  if(s.tab==="regions")renderRegions();
+}
+function regionMetricKeys(){
+  return regional.network==="class_c"?["index","capita","area","share"]:["index","capita","area"];
+}
+function regionExplorerLink(members){
+  const params=new URLSearchParams({network:regional.network,measure:regional.metric,benchmark:"rest",
+    counties:members.map(r=>r.county_code).sort().join(","),selected:"1",order:"value.desc"});
+  return "#explore?"+params;
+}
+function blocQuery(){
+  const col=regional.network+"_paved_km";
+  const memberships=Object.entries(blocs).flatMap(([name,ids])=>
+    ids.map(id=>"  ('"+name+"','"+String(id).padStart(3,"0")+"')")).join(",\n");
+  const order={index:"service_index",capita:"km_per_10k",area:"km_per_100_km2",share:"paved_pct"}[regional.metric];
+  const share=regional.network==="class_c"?",\n       100.0 * SUM("+col+") / SUM(class_c_total_km) AS paved_pct":"";
+  return "WITH membership(bloc, county_code) AS (VALUES\n"+memberships+"\n),\n"+
+    "national AS (SELECT SUM("+col+") AS km, SUM(population_2025) AS people, SUM(land_km2) AS land FROM counties)\n"+
+    "SELECT bloc, COUNT(*) AS counties, SUM("+col+") AS paved_km,\n"+
+    "       10000.0 * SUM("+col+") / SUM(population_2025) AS km_per_10k,\n"+
+    "       100.0 * SUM("+col+") / SUM(land_km2) AS km_per_100_km2,\n"+
+    "       (SUM("+col+") / km) * sqrt((1.0 * people / SUM(population_2025)) * (land / SUM(land_km2))) AS service_index"+share+"\n"+
+    "FROM counties JOIN membership USING (county_code) CROSS JOIN national\nGROUP BY bloc ORDER BY "+order+" DESC, bloc;";
+}
+function renderRegions(){
+  const col=regional.network+"_paved_km",metric=measures[regional.metric];
+  const rate=r=>metric.calc(r,col);
+  const pack=(name,members)=>({name,members,totals:pool(members)});
+  const ranked=Object.entries(blocs).map(([name,ids])=>pack(name,rows.filter(r=>ids.includes(Number(r.county_code)))))
+    .sort((a,b)=>rate(b.totals)-rate(a.totals)||a.name.localeCompare(b.name));
+  const mount=ranked.find(g=>g.name===mountName);
+  const peer=ranked.find(g=>g!==mount);
+  const rest=pack("Rest of Kenya",rows.filter(r=>!mount.members.includes(r)));
+  const strongest=pack("Top 10 individual counties outside Mt. Kenya",[...rest.members]
+    .sort((a,b)=>rate(b)-rate(a)||a.county_code.localeCompare(b.county_code)).slice(0,10));
+  const display=v=>fmt(v,regional.metric==="share"?1:2);
+  $("region-network").value=regional.network;
+  $("region-metric").replaceChildren(...regionMetricKeys().map(k=>new Option(measures[k].name,k)));
+  $("region-metric").value=regional.metric;
+  $("region-chart-title").textContent=metric.name;
+  $("region-unit").textContent=regional.metric==="index"?"Kenya = 1 · paved kilometres adjusted for population and land area":metric.short;
+  const series=[mount,rest,peer,strongest],max=Math.max(...series.map(g=>rate(g.totals)));
+  $("region-bars").replaceChildren(...series.map((g,i)=>{
+    const row=document.createElement("div"),name=textEl("a",g.name+" · "+g.members.length),track=document.createElement("div"),fill=document.createElement("div");
+    name.href=regionExplorerLink(g.members);track.className="bar-track";fill.className="bar-fill bar-"+i;fill.style.width=100*rate(g.totals)/max+"%";
+    track.append(fill);row.append(name,textEl("strong",display(rate(g.totals))),track);return row;
+  }));
+  $("region-finding").textContent="Mt. Kenya has "+fmt(rate(mount.totals)/rate(rest.totals))+"× the rate in the other 37 counties and "+
+    fmt(rate(mount.totals)/rate(peer.totals))+"× the rate in "+peer.name+", the highest-ranked other bloc on this measure.";
+  $("memberships").replaceChildren(...[mount,peer,strongest].map((g,i)=>{
+    const d=document.createElement("details"),label=[mountName,"Strongest other bloc · "+peer.name,"Top 10 outside Mt. Kenya"][i];
+    d.append(textEl("summary",label),textEl("p",g.members.map(r=>r.county).sort().join(", ")+"."));
+    return d;
+  }));
+  const keys=["capita","area","index"];if(regional.network==="class_c")keys.push("share");
+  $("bloc-share").hidden=regional.network!=="class_c";
+  $("bloc-rows").replaceChildren(...ranked.map(g=>{
+    const tr=document.createElement("tr"),td=document.createElement("td"),link=textEl("a",g.name);
+    link.href=regionExplorerLink(g.members);td.append(link);tr.append(td,textEl("td",g.members.length),textEl("td",fmt(g.totals[col],1)));
+    for(const k of keys)tr.append(textEl("td",fmt(measures[k].calc(g.totals,col),k==="share"?1:2)));
+    return tr;
+  }));
+  $("bloc-query").href="#query?"+new URLSearchParams({sql:blocQuery()});
+  const note=regional.network==="class_c"?"2025 provisional KeRRA rural Class C inventory. Nairobi records just 0.5 km of rural Class C road.":"January 2023 mapped road network with estimated paved surfaces.";
+  $("region-note").textContent=note+" The top ten are selected individually on the chosen measure and then pooled as a same-size comparison. The Lake and North Rift blocs share Nandi and Trans Nzoia. Road supply alone cannot establish household access or explain investment decisions.";
+}
+function selectCounty(id){
+  if(s.ids.has(id))s.ids.delete(id);else s.ids.add(id);
+  render();syncChoices();track();
+}
+function setGroup(ids){s.ids=new Set(ids);render();syncChoices();track()}
+function svgEl(name,attrs){const e=document.createElementNS(ns,name);Object.entries(attrs).forEach(([k,v])=>e.setAttribute(k,v));return e}
+function xy(lon,lat){return [(lon-37.8)*41.5+346,(.4-lat)*41.5+235]}
+function drawMap(){
+  const project=ring=>ring.map(([lon,lat],i)=>(i?"L":"M")+xy(lon,lat).map(v=>v.toFixed(2)).join(",")).join("")+"Z";
+  for(const f of features){
+    const r=f.properties, polys=f.geometry.type==="Polygon"?[f.geometry.coordinates]:f.geometry.coordinates;
+    const path=svgEl("path",{d:polys.flatMap(poly=>poly.map(project)).join(""),"fill-rule":"evenodd",tabindex:"0",role:"button",class:"county","data-id":r.county_code});
+    path.addEventListener("click",()=>selectCounty(r.county_code));
+    path.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();selectCounty(r.county_code)}});
+    for(const ev of ["pointerenter","focus"])path.addEventListener(ev,()=>{const t=$("tip");t.textContent=r.county+" · "+number(value(r))+" "+measures[s.metric].short;t.hidden=false});
+    for(const ev of ["pointerleave","blur"])path.addEventListener(ev,()=>{$("tip").hidden=true});
+    $("paths").append(path);
+  }
+  for(const [name,x,y] of [["ETHIOPIA",382,28],["UGANDA",66,216],["SOMALIA",562,245],["TANZANIA",179,408],["Indian Ocean",505,423]]){
+    const t=svgEl("text",{x,y,class:"neighbour","text-anchor":"middle"});t.textContent=name;$("countries").append(t);
+  }
+}
+function drawZoom(){const v=$("kenya-map");const w=(window.matchMedia("(max-width:700px)").matches?500:690)/zoom,h=472/zoom;v.setAttribute("viewBox",[(690-w)/2,(472-h)/2,w,h].join(" "));$("zoom-in").disabled=zoom>=2;$("zoom-out").disabled=zoom<=1;$("zoom-reset").disabled=zoom===1}
+function render(){
+  $("network").value=s.network;$("benchmark").value=s.bench;
+  const metric=$("metric");metric.replaceChildren();
+  for(const [k,m] of Object.entries(measures))if(k!=="share"||s.network==="class_c")metric.add(new Option(m.name,k));
+  metric.value=s.metric;$("map-title").textContent=measures[s.metric].name;
+  $("map-sub").textContent=s.network==="class_c"?"KeRRA rural Class C inventory · 2025 provisional":"OpenStreetMap network · January 2023 · estimated surface";
+  const bounds=cuts();
+  for(const p of $("paths").children){const r=byCode.get(p.dataset.id),v=value(r);p.style.fill=palette[bounds.filter(b=>v>=b).length];p.classList.toggle("picked",s.ids.has(r.county_code));p.setAttribute("aria-pressed",String(s.ids.has(r.county_code)));p.setAttribute("aria-label",r.county+", "+number(v)+" "+measures[s.metric].short)}
+  $("legend").replaceChildren(...palette.map((c,i)=>{const label=i===0?"< "+bounds[0]:i===bounds.length?"≥ "+bounds[i-1]:bounds[i-1]+"–<"+bounds[i];const el=textEl("span",label);el.style.borderTopColor=c;return el}));
+  const focus=s.ids.size?rows.filter(r=>s.ids.has(r.county_code)):rows;
+  const rest=rows.filter(r=>!s.ids.has(r.county_code));
+  const b=s.bench==="kenya"?national:s.ids.size>0&&rest.length?pool(rest):null;
+  const v=value(pool(focus));$("group-name").textContent=groupTitle()+" · "+focus.length+" "+(focus.length===1?"county":"counties");
+  $("group-value").textContent=number(v);$("group-unit").textContent=measures[s.metric].short;
+  const bn=s.bench==="kenya"?"Kenya":"the other "+rest.length+" counties";
+  $("comparison").textContent=!b?"Select between 1 and 46 counties to compare with the rest.":value(b)===0?"The benchmark is zero. A ratio is undefined.":s.ids.size===0?"Select a county or group to compare with Kenya.":fmt(v/value(b))+"× "+bn+" ("+number(value(b))+" "+measures[s.metric].short+").";
+  $("pick").firstChild.textContent=s.ids.size?s.ids.size+" selected ":"Choose counties ";$("clear").disabled=!s.ids.size;
+  $("search").value=s.find;$("only").checked=s.only;renderTable();
+}
+function renderTable(){
+  visible=rows.filter(r=>keyText(r.county).includes(keyText(s.find))&&(!s.only||s.ids.has(r.county_code)));
+  const sortValue={county:r=>r.county,km:r=>r[kmKey()],people:r=>r.population_2025,value};
+  visible.sort((a,b)=>{const x=sortValue[s.sort](a),y=sortValue[s.sort](b);return (typeof x==="string"?x.localeCompare(y):x-y)*(s.desc?-1:1)||a.county.localeCompare(b.county)});
+  $("value-header").textContent=measures[s.metric].short;
+  for(const btn of document.querySelectorAll("[data-sort]")){const th=btn.closest("th");if(btn.dataset.sort===s.sort)th.setAttribute("aria-sort",s.desc?"descending":"ascending");else th.removeAttribute("aria-sort")}
+  $("table-caption").textContent=visible.length+" of 47 counties · "+(s.network==="class_c"?"Rural Class C network":"Mapped paved network");
+  const body=$("rows");body.replaceChildren();
+  for(const r of visible){
+    const tr=document.createElement("tr"),td=document.createElement("td"),lab=document.createElement("label"),check=document.createElement("input");
+    lab.className="rowcounty";check.type="checkbox";check.checked=s.ids.has(r.county_code);tr.classList.toggle("pickedrow",check.checked);
+    check.addEventListener("change",()=>{selectCounty(r.county_code);const newCheck=body.querySelector('[data-code="'+r.county_code+'"]');if(newCheck)newCheck.focus({preventScroll:true});else $("only").focus()});
+    check.dataset.code=r.county_code;lab.append(check,r.county);td.append(lab);tr.append(td,textEl("td",fmt(r[kmKey()],1)),textEl("td",fmt(r.population_2025,0)),textEl("td",number(value(r))));body.append(tr);
+  }
+  if(!visible.length){const tr=document.createElement("tr"),td=textEl("td","No counties match these filters.");td.colSpan=4;tr.append(td);body.append(tr)}
+  $("csv").disabled=!visible.length;
+}
+function syncChoices(){
+  for(const input of $("choices").querySelectorAll("input"))input.checked=s.ids.has(input.value);
+}
+function fillChoices(){
+  const box=$("choices");box.replaceChildren();const filter=keyText($("county-find").value);
+  for(const r of [...rows].sort((a,b)=>a.county.localeCompare(b.county))){
+    if(!keyText(r.county).includes(filter))continue;
+    const lab=document.createElement("label"),input=document.createElement("input");input.type="checkbox";input.value=r.county_code;input.checked=s.ids.has(input.value);input.addEventListener("change",()=>selectCounty(input.value));lab.append(input,r.county);box.append(lab);
+  }
+  if(!box.children.length)box.append(textEl("p","No matching counties."));
+}
+function downloadCSV(filename,cols,records){
+  const quote=v=>{let t=v==null?"":String(v);if(typeof v==="string"&&/^[\s]*[=+@\-\t\r]/.test(t))t="'"+t;return '"'+t.replaceAll('"','""')+'"'};
+  const csv=[cols,...records].map(r=>r.map(quote).join(",")).join("\r\n");
+  const url=URL.createObjectURL(new Blob(["\ufeff",csv],{type:"text/csv;charset=utf-8"})),a=document.createElement("a");
+  a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
+}
+function stopWorker(){clearTimeout(timeLimit);if(worker)worker.terminate();worker=null;$("run").disabled=false}
+function invalidateSQL(){stopWorker();lastSQL=null;$("sql-csv").disabled=true;$("sql-status").textContent="";$("sql-output").replaceChildren(textEl("p","Run a query to see its results."))}
+function runQuery(){
+  invalidateSQL();if(!s.sql.trim()){ $("sql-status").textContent="Enter a SELECT query first.";return }
+  $("run").disabled=true;$("sql-status").textContent="Running query…";
+  const error=msg=>{stopWorker();$("sql-status").textContent=msg;$("sql-output").replaceChildren()};
+  worker=new Worker("query-worker.js");
+  worker.onerror=()=>error("The SQL engine could not start. Reload the page and try again.");
+  worker.onmessage=({data})=>{
+    if(data.error){error(data.error);return}stopWorker();lastSQL=data;$("sql-csv").disabled=!data.columns.length;
+    $("sql-status").textContent=data.truncated?"Showing the first 2,000 rows. Narrow your query to see a smaller result.":data.values.length+" result "+(data.values.length===1?"row.":"rows.");
+    const table=document.createElement("table"),head=document.createElement("thead"),tr=document.createElement("tr"),body=document.createElement("tbody");
+    for(const c of data.columns)tr.append(textEl("th",c));head.append(tr);
+    for(const row of data.values){const line=document.createElement("tr");for(const cell of row)line.append(textEl("td",cell==null?"NULL":String(cell)));body.append(line)}
+    table.append(head,body);$("sql-output").replaceChildren(table);
+  };
+  timeLimit=setTimeout(()=>error("Query stopped after 10 seconds. Add a filter or reduce the size of the join."),10000);
+  worker.postMessage({rows,sql:s.sql,columns:Object.keys(schema)});
+}
+async function share(){
+  const url=stateURL();
+  try{await navigator.clipboard.writeText(url);clearTimeout(toastTimer);$("toast").textContent="Link copied";$("toast").hidden=false;toastTimer=setTimeout(()=>{$("toast").hidden=true},2200)}
+  catch{$("share-url").value=url;$("linkbox").showModal();$("share-url").select()}
+}
+function bind(){
+  $("region-metric").onchange=e=>{regional.metric=e.target.value;renderRegions();track()};
+  $("region-network").onchange=e=>{regional.network=e.target.value;if(!regionMetricKeys().includes(regional.metric))regional.metric="index";renderRegions();track()};
+  $("network").onchange=e=>{s.network=e.target.value;if(s.metric==="share"&&s.network==="mapped")s.metric="capita";render();track()};
+  $("metric").onchange=e=>{s.metric=e.target.value;render();track()};$("benchmark").onchange=e=>{s.bench=e.target.value;render();track()};
+  document.querySelectorAll("[data-preset]").forEach(b=>b.onclick=()=>setGroup(groups[b.dataset.preset]));
+  $("clear").onclick=()=>setGroup([]);$("pick").onclick=()=>{$("county-find").value="";fillChoices();$("chooser").showModal();$("county-find").focus()};
+  $("done").onclick=()=>$("chooser").close();$("county-find").oninput=fillChoices;$("close-link").onclick=()=>$("linkbox").close();
+  $("search").oninput=e=>{s.find=e.target.value;renderTable();track()};$("only").onchange=e=>{s.only=e.target.checked;renderTable();track()};
+  document.querySelectorAll("[data-sort]").forEach(b=>b.onclick=()=>{s.desc=b.dataset.sort===s.sort?!s.desc:b.dataset.sort!=="county";s.sort=b.dataset.sort;renderTable();track()});
+  $("csv").onclick=()=>downloadCSV("Kenya_County_Road_Comparison_2026-12-12.csv",["county","county_code",...nums,"network","measure","measure_value","in_selected_group"],visible.map(r=>[r.county,r.county_code,...nums.map(k=>r[k]),s.network,s.metric,value(r),s.ids.has(r.county_code)?1:0]));
+  document.querySelectorAll("[data-share]").forEach(b=>b.onclick=share);
+  $("zoom-in").onclick=()=>{zoom=Math.min(2,zoom+.25);drawZoom()};$("zoom-out").onclick=()=>{zoom=Math.max(1,zoom-.25);drawZoom()};$("zoom-reset").onclick=()=>{zoom=1;drawZoom()};
+  $("sql").maxLength=16000;$("sql").oninput=e=>{s.sql=e.target.value;invalidateSQL();track()};
+  $("sql").onkeydown=e=>{if((e.ctrlKey||e.metaKey)&&e.key==="Enter"){e.preventDefault();runQuery()}};
+  $("example").onchange=e=>{if(!examples[e.target.value])return;s.sql=examples[e.target.value];$("sql").value=s.sql;e.target.value="";invalidateSQL();track()};
+  $("run").onclick=runQuery;$("sql-csv").onclick=()=>{if(lastSQL)downloadCSV("Kenya_Road_Query_Results_2026-12-12.csv",lastSQL.columns,lastSQL.values)};
+  for(const [k,v] of Object.entries(schema)){const d=document.createElement("div");d.append(textEl("dt",k),textEl("dd",v));$("fields").append(d)}
+  for(const m of Object.values(measures))$("method-list").append(textEl("dt",m.name),textEl("dd",m.method));
+  window.addEventListener("hashchange",page);
+  window.matchMedia("(max-width:700px)").addEventListener("change",drawZoom);
+}
+async function start(){
+  try{const response=await fetch("counties.geojson");if(!response.ok)throw Error();features=(await response.json()).features;rows=features.map(f=>f.properties);byCode=new Map(rows.map(r=>[r.county_code,r]));if(byCode.size!==47)throw Error();national=pool(rows);drawMap();drawZoom();bind();$("loading").hidden=true;page()}
+  catch{$("loading").hidden=false;$("loading").textContent="The county data could not be loaded. Refresh the page to try again."}
+}
+start();

@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Compare paved road supply across Kenya’s 47 counties, build your own county groups and run SQL on the underlying data.">
+  <meta name="theme-color" content="#112e37">
+  <title>Kenya Roads Atlas</title>
+  <link rel="stylesheet" href="atlas.css">
+  <script defer src="atlas.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="mast">
+  <div class="shell mastrow">
+    <a class="brand" href="#regions" aria-label="Kenya Roads Atlas home"><span class="brandmark" aria-hidden="true">≋</span>Kenya Roads Atlas</a>
+    <nav aria-label="Main navigation">
+      <a href="#regions" data-tab="regions">Regions</a>
+      <a href="#explore" data-tab="explore">Explorer</a>
+      <a href="#query" data-tab="query">SQL workspace</a>
+      <a href="#sources" data-tab="sources">Data &amp; methods</a>
+    </nav>
+  </div>
+</header>
+<main id="main" class="shell">
+  <p id="loading" role="status">Loading the county data…</p>
+  <section id="regions" class="view" hidden>
+    <div class="heading"><div><h1>Mt. Kenya and the rest of Kenya</h1><p>Compare the ten Mt. Kenya and Aberdares counties with the other 37 and the strongest regional peer.</p></div><button class="share" data-share>Copy comparison link</button></div>
+    <div class="region-filters">
+      <label class="inline">Road network <select id="region-network"><option value="class_c">Rural Class C · 2025</option><option value="mapped">Mapped paved roads · 2023</option></select></label>
+      <label class="inline">Rank regions by <select id="region-metric"></select></label>
+    </div>
+    <div class="region-grid">
+      <section class="region-chart" aria-labelledby="region-chart-title"><h2 id="region-chart-title"></h2><p id="region-unit"></p><div id="region-bars"></div>
+        <p class="region-finding" id="region-finding" aria-live="polite"></p></section>
+      <section class="region-peer"><h2>Which counties make the comparison?</h2><div id="memberships"></div>
+        <p>Blocs follow table 7 of the Council of Governors’ induction manual. Some peer blocs share counties. The rest of Kenya counts each of the 37 counties once, including Nairobi. <a href="https://maarifa.cog.go.ke/sites/default/files/2022-11/INDUCTION%20MANUAL%20FOR%20GOVERNORS%20AND%20DGS.pdf#page=45">Bloc definitions</a></p>
+      </section>
+    </div>
+    <section class="county-table"><div class="sectionhead"><div><h2>How the seven blocs rank</h2><p>Each rate uses pooled road lengths, population and land area. The population and land index sets Kenya to 1.</p></div><a class="button" id="bloc-query" href="#query">Edit ranking in SQL</a></div>
+      <div class="scroll region-scroll"><table><thead><tr><th>Bloc</th><th>Counties</th><th>Paved km</th><th>Km / 10k residents</th><th>Km / 100 km²</th><th>Population and land index</th><th id="bloc-share">Class C paved (%)</th></tr></thead><tbody id="bloc-rows"></tbody></table></div></section>
+    <p class="region-note" id="region-note"></p>
+  </section>
+  <section id="explore" class="view" hidden>
+    <div class="heading"><div><h1>County road explorer</h1><p>Compare paved roads across Kenya’s 47 counties. Select counties to build a comparison.</p></div>
+      <button class="share" data-share>Copy analysis link</button>
+    </div>
+    <div class="workbench">
+      <section class="mapcard" aria-label="County map">
+        <div class="mapheader"><div><h2 id="map-title">Paved road supply</h2><p id="map-sub"></p></div><span class="north" aria-label="North is up">N<span>▴</span></span></div>
+        <div class="mapcanvas" id="mapcanvas">
+          <svg viewBox="0 0 690 472" id="kenya-map" role="group" aria-label="County map. Choose a county to add or remove it from your comparison.">
+            <defs><pattern id="grid" width="37" height="37" patternUnits="userSpaceOnUse"><path d="M 37 0 L 0 0 0 37" fill="none" stroke="#b5d4ce" stroke-opacity=".10" stroke-width=".7"/></pattern></defs>
+            <rect width="690" height="472" fill="url(#grid)"/>
+            <g id="geography"><g id="countries" aria-hidden="true"></g><g id="paths"></g></g>
+          </svg>
+          <div class="zoom" aria-label="Map zoom"><button id="zoom-in" aria-label="Zoom in">+</button><button id="zoom-out" aria-label="Zoom out">−</button><button id="zoom-reset" aria-label="Reset map view">⟲</button></div>
+          <div id="tip" class="tip" hidden></div>
+        </div>
+        <div id="legend" class="legend"></div>
+      </section>
+      <aside class="controls">
+        <h2>Build a comparison</h2>
+        <label for="network">Road network</label><select id="network"><option value="class_c">Rural Class C · 2025</option><option value="mapped">Mapped paved roads · 2023</option></select>
+        <label for="metric">Measure</label><select id="metric"></select>
+        <label for="benchmark">Benchmark</label><select id="benchmark"><option value="kenya">All Kenya</option><option value="rest">Unselected counties</option></select>
+        <div class="countyhead"><label>County group</label><button class="textbtn" id="clear">Clear</button></div>
+        <button id="pick" class="picker" aria-haspopup="dialog">Choose counties <span>＋</span></button>
+        <div class="presets"><button data-preset="central">Former Central Province</button><button data-preset="ukambani">Ukambani</button></div>
+        <div class="readout" aria-live="polite"><div id="group-name"></div><strong id="group-value"></strong><small id="group-unit"></small><p id="comparison"></p></div>
+      </aside>
+    </div>
+    <section class="county-table">
+      <div class="sectionhead"><div><h2>County results</h2><p id="table-caption"></p></div><button id="csv">Download CSV</button></div>
+      <div class="tabletools"><input id="search" type="search" placeholder="Find a county" aria-label="Find a county in results"><label class="check"><input type="checkbox" id="only"> Selected counties only</label></div>
+      <div class="scroll"><table><thead><tr><th><button data-sort="county">County</button></th><th><button data-sort="km">Paved km</button></th><th><button data-sort="people">Residents</button></th><th><button data-sort="value" id="value-header">Measure</button></th></tr></thead><tbody id="rows"></tbody></table></div>
+    </section>
+  </section>
+  <section id="query" class="view" hidden>
+    <div class="heading"><div><h1>SQL workspace</h1><p>Ask your own question about the county data. Queries run in your browser.</p></div><button class="share" data-share>Copy query link</button></div>
+    <div class="sqlgrid">
+      <section class="querycard"><div class="sectionhead"><h2>Your query</h2><label class="inline">Example <select id="example"><option value="">Choose an example</option><option value="rank">Rank by paved share</option><option value="groups">Compare two regions</option><option value="density">Find similarly populated counties</option></select></label></div>
+        <label class="sr" for="sql">SQL query</label><textarea id="sql" spellcheck="false" rows="10"></textarea>
+        <div class="runrow"><button id="run" class="primary">Run query</button><span>Ctrl / ⌘ + Enter</span></div><p id="sql-status" role="status" class="status"></p>
+      </section>
+      <aside class="schema"><h2>County data</h2><p>One row per county in <code>counties</code>.</p><dl id="fields"></dl></aside>
+    </div>
+    <section class="query-results"><div class="sectionhead"><h2>Query results</h2><button id="sql-csv" disabled>Download results</button></div><div id="sql-output" class="scroll"><p>Run a query to see its results.</p></div></section>
+  </section>
+  <section id="sources" class="view" hidden>
+    <div class="heading"><div><h1>Data &amp; methods</h1><p>The atlas compares two road inventories using a common set of county denominators.</p></div><a href="counties.geojson" download="Kenya_County_Road_Supply_Data_2026-12-12.geojson" class="button">Download GeoJSON</a></div>
+    <div class="methods">
+      <section><h2>Where the data come from</h2>
+        <h3>Rural Class C roads · 2025</h3><p>KeRRA’s provisional inventory gives paved and total kilometres for rural Class C roads. A county with few rural roads can have an extreme paved share. Nairobi, for example, records 0.5 km in this inventory. County values are rounded, and their sum differs slightly from the printed national total. <a href="https://www.knbs.or.ke/wp-content/uploads/2026/04/2026-Economic-Survey.pdf#page=312">KNBS Economic Survey 2026, table 11.9</a></p>
+        <h3>Mapped paved roads · January 2023 network</h3><p>Liu and colleagues estimated paved surfaces using OpenStreetMap geometry and satellite imagery of varying dates. We clipped the paved lines to each county and measured them on the WGS84 ellipsoid. This counts mapped carriageways and depends on mapping coverage and surface classification. Comparing it with the 2025 Class C inventory cannot measure construction over time. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10991379/">Study and validation</a> · <a href="https://doi.org/10.6084/m9.figshare.25415206.v1">Road dataset</a> · <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a></p>
+        <h3>Population, land and economic output</h3><p>Both road layers use projected 2025 total residents, 2019 census land area and 2024 nominal gross county product. GCP measures economic output in current shillings. <a href="https://www.knbs.or.ke/wp-content/uploads/2023/09/2019-Kenya-population-and-Housing-Census-Summary-Report-on-Kenyas-Population-Projections.pdf#page=2">Population projections</a> · <a href="https://www.knbs.or.ke/reports/kenya-census-2019/">Census</a> · <a href="https://www.knbs.or.ke/wp-content/uploads/2025/12/2025-Gross-County-Product.pdf#page=32">GCP, table 8</a></p>
+        <h3>County boundaries</h3><p>Full-resolution 2020 county boundaries were used for clipping. The downloadable map uses simplified polygons from the same collection. <a href="https://www.geoboundaries.org/api/current/gbOpen/KEN/ADM1/">geoBoundaries and RCMRD</a></p>
+      </section>
+      <section><h2>How comparisons work</h2>
+        <h3>County groups</h3><p>Choose any counties on the map or with the picker. The two shortcuts select five former Central Province counties or the three Ukambani counties. Each group measure is calculated after summing its underlying inputs.</p>
+        <h3>Measures</h3><dl id="method-list"></dl>
+        <h3>Benchmarks</h3><p>All Kenya pools all 47 county rows. Unselected counties pools the complement of your group. The comparison divides the group measure by the benchmark measure. The map colours always show individual county values.</p>
+        <h3>Reading the result</h3><p>Road length measures supply. Household access also depends on where people live, road condition and travel time. An above-average index alone cannot establish need, favouritism or the cause of a disparity.</p>
+        <h3>Reusing a result</h3><p>Copy an analysis link to preserve choices or SQL text. Visitors open a shared SQL query in the editor and choose when to run it. CSV exports contain the visible results. GeoJSON contains the 47 county geometries and source measures.</p>
+      </section>
+    </div>
+  </section>
+</main>
+<dialog id="chooser" aria-labelledby="chooser-title"><div class="sectionhead"><h2 id="chooser-title">Choose counties</h2><button id="done">Done</button></div>
+  <input id="county-find" type="search" aria-label="Search counties to select" placeholder="Search 47 counties"><div id="choices"></div></dialog>
+<dialog id="linkbox" aria-labelledby="link-title"><h2 id="link-title">Share this analysis</h2><label for="share-url">Analysis link</label><input id="share-url" readonly><button id="close-link">Done</button></dialog>
+<p class="toast" role="status" id="toast" hidden></p>
+<footer class="shell"><span>Kenya Roads Atlas</span><a href="#sources">Sources and methodology</a><span>Data edition · December 2026</span></footer>
+</body></html>
