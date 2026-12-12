@@ -13,7 +13,8 @@ const blocs = {
   "Narok–Kajiado": [33,34]
 };
 const mountName = "Mt. Kenya and Aberdares";
-const regional = {network:"class_c",metric:"index"};
+const regional = {network:"class_c",metric:"index",peers:5,section:""};
+const peerCounts = [3,5,7];
 const measures = {
   capita:{name:"Paved km per 10,000 residents",short:"km / 10k residents",method:"Paved kilometres divided by total residents, multiplied by 10,000.",calc:(r,k)=>10000*r[k]/r.population_2025},
   area:{name:"Paved km per 100 km²",short:"km / 100 km²",method:"Paved kilometres divided by census land area, multiplied by 100.",calc:(r,k)=>100*r[k]/r.land_km2},
@@ -58,7 +59,11 @@ function groupTitle(){
 }
 function stateURL(){
   const u=new URL(location.href),p=new URLSearchParams();
-  if(s.tab==="regions"){p.set("network",regional.network);p.set("measure",regional.metric)}
+  if(s.tab==="regions"){
+    p.set("network",regional.network);p.set("measure",regional.metric);
+    if(regional.section)p.set("section",regional.section);
+    if(regional.peers!==5)p.set("peers",regional.peers);
+  }
   if(s.tab==="query")p.set("sql",s.sql);
   if(s.tab==="explore"){
     p.set("network",s.network);p.set("measure",s.metric);p.set("benchmark",s.bench);
@@ -73,11 +78,15 @@ function track(){history.replaceState(null,"",stateURL())}
 function readURL(){
   const hash=location.hash.slice(1),pos=hash.indexOf("?");
   const tab=pos<0?hash:hash.slice(0,pos);s.tab=["explore","query","sources","regions"].includes(tab)?tab:"regions";
+  regional.section="";
   if(pos<0)return;
   const p=new URLSearchParams(hash.slice(pos+1));
   if(s.tab==="regions"){
     regional.network=p.get("network")==="mapped"?"mapped":"class_c";
     regional.metric=regionMetricKeys().includes(p.get("measure"))?p.get("measure"):"index";
+    const peers=Number(p.get("peers"));
+    regional.peers=peerCounts.includes(peers)?peers:5;
+    regional.section=p.get("section")==="density"?"density":"";
   }
   if(s.tab==="query"&&p.has("sql"))s.sql=p.get("sql").slice(0,16000);
   if(s.tab!=="explore")return;
@@ -96,7 +105,14 @@ function page(){
   document.querySelectorAll("[data-tab]").forEach(a=>{if(a.dataset.tab===s.tab)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});
   if($("sql").value!==s.sql){$("sql").value=s.sql;invalidateSQL();}
   if(s.tab==="explore")render();
-  if(s.tab==="regions")renderRegions();
+  if(s.tab==="regions"){
+    renderRegions();
+    if(regional.section==="density")requestAnimationFrame(focusDensity);
+  }
+}
+function focusDensity(){
+  $("density-title").focus({preventScroll:true});
+  $("density-panel").scrollIntoView({block:"start"});
 }
 function regionMetricKeys(){
   return regional.network==="class_c"?["index","capita","area","share"]:["index","capita","area"];
@@ -161,6 +177,56 @@ function renderRegions(){
   $("bloc-query").href="#query?"+new URLSearchParams({sql:blocQuery()});
   const note=regional.network==="class_c"?"2025 provisional KeRRA rural Class C inventory. Nairobi records just 0.5 km of rural Class C road.":"January 2023 mapped road network with estimated paved surfaces.";
   $("region-note").textContent=note+" The top ten are selected individually on the chosen measure and then pooled as a same-size comparison. The Lake and North Rift blocs share Nandi and Trans Nzoia. Road supply alone cannot establish household access or explain investment decisions.";
+  renderDensity(mount,rest,col);
+}
+const popDensity = r => r.population_2025 / r.land_km2;
+function renderDensity(mount,rest,col){
+  const actual=mount.totals[col],outside=rest.totals[col];
+  const share=km=>100*km/(km+outside);
+  const rankedPeers=mount.members.map(county=>{
+    const density=popDensity(county);
+    const candidates=rest.members.map(peer=>({peer,distance:Math.abs(Math.log(popDensity(peer)/density))}));
+    candidates.sort((a,b)=>a.distance-b.distance || a.peer.county_code.localeCompare(b.peer.county_code));
+    return {county,density,peers:candidates.map(c=>c.peer)};
+  }).sort((a,b)=>a.county.county.localeCompare(b.county.county));
+  const scenarios=peerCounts.map(count=>{
+    const matches=rankedPeers.map(({county,density,peers})=>{
+      const closest=peers.slice(0,count), totals=pool(closest);
+      return {county,density,closest,peerLand:totals.land_km2,peerKm:totals[col],
+        expected:county.land_km2*totals[col]/totals.land_km2};
+    });
+    const expected=matches.reduce((sum,m)=>sum+m.expected,0);
+    return {count,matches,expected,gap:share(actual)-share(expected)};
+  });
+  const current=scenarios.find(value=>value.count===regional.peers);
+  const roadName=regional.network==="class_c"?"paved rural Class C road kilometres in the provisional 2025 inventory":"estimated paved kilometres in the 2023 mapped network";
+  $("density-scope").textContent="Share of Kenya’s "+roadName+". The ten Mt. Kenya counties contain "+
+    fmt(100*mount.totals.population_2025/national.population_2025,1)+"% of residents on "+fmt(100*mount.totals.land_km2/national.land_km2,1)+"% of national land area.";
+  $("density-actual").textContent=fmt(share(actual),1)+"%";
+  $("density-expected").textContent=fmt(share(current.expected),1)+"%";
+  $("density-gap").textContent=(current.gap>0?"+":"")+current.gap.toFixed(1)+" percentage points";
+  const kmGap=actual-current.expected;
+  $("density-finding").textContent="Mt. Kenya has "+fmt(actual,0)+" paved km. Counties of similar population density elsewhere imply "+
+    fmt(current.expected,0)+" km across the same land area. That leaves "+fmt(Math.abs(kmGap),0)+" km "+
+    (kmGap>=0?"above":"below")+" the benchmark ("+fmt(100*Math.abs(kmGap)/current.expected,1)+"% "+(kmGap>=0?"more":"less")+").";
+  const gaps=scenarios.map(scenario=>scenario.gap);
+  $("density-sensitivity").textContent="With 3, 5 or 7 peers, the gap ranges from "+Math.min(...gaps).toFixed(1)+" to "+Math.max(...gaps).toFixed(1)+" percentage points.";
+  $("density-denominator").textContent="Both shares hold the other 37 counties at their observed "+fmt(outside,1)+" km. The observed national total is "+
+    fmt(outside+actual,1)+" km. Replacing Mt. Kenya’s observed kilometres with its matched estimate gives a national total of "+
+    fmt(outside+current.expected,1)+" km for the expected share. The peer-count range shows sensitivity to the comparison group.";
+  $("density-k").value=regional.peers;
+  $("density-jump").href="#regions?"+new URLSearchParams({network:regional.network,measure:regional.metric,section:"density",peers:regional.peers});
+  $("density-rows").replaceChildren(...current.matches.map(m=>{
+    const tr=document.createElement("tr");
+    const densities=m.closest.map(popDensity);
+    const values=[m.county.county,fmt(m.density,0),fmt(Math.min(...densities),0)+"–"+fmt(Math.max(...densities),0),
+      fmt(m.county[col],1),fmt(m.expected,1),m.closest.map(r=>r.county).join(", ")];
+    tr.append(...values.map(v=>textEl("td",v)));
+    return tr;
+  }));
+  $("density-csv").onclick=()=>downloadCSV("Kenya_Density_Matched_Road_Comparison_2026-12-12.csv",
+    ["county","network","population_2025","land_km2","residents_per_km2","observed_paved_km","expected_paved_km","peer_count","pooled_peer_paved_km","pooled_peer_land_km2","peers"],
+    current.matches.map(m=>[m.county.county,regional.network,m.county.population_2025,m.county.land_km2,m.density,m.county[col],m.expected,current.count,m.peerKm,m.peerLand,m.closest.map(r=>r.county).join(", ")]));
 }
 function selectCounty(id){
   if(s.ids.has(id))s.ids.delete(id);else s.ids.add(id);
@@ -263,6 +329,8 @@ async function share(){
   catch{$("share-url").value=url;$("linkbox").showModal();$("share-url").select()}
 }
 function bind(){
+  $("density-k").onchange=e=>{regional.peers=Number(e.target.value);regional.section="density";renderRegions();track()};
+  $("density-jump").onclick=e=>{if(e.currentTarget.hash===location.hash)focusDensity()};
   $("region-metric").onchange=e=>{regional.metric=e.target.value;renderRegions();track()};
   $("region-network").onchange=e=>{regional.network=e.target.value;if(!regionMetricKeys().includes(regional.metric))regional.metric="index";renderRegions();track()};
   $("network").onchange=e=>{s.network=e.target.value;if(s.metric==="share"&&s.network==="mapped")s.metric="capita";render();track()};

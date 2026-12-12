@@ -29,6 +29,7 @@
     <div class="region-filters">
       <label class="inline">Road network <select id="region-network"><option value="class_c">Rural Class C · 2025</option><option value="mapped">Mapped paved roads · 2023</option></select></label>
       <label class="inline">Rank regions by <select id="region-metric"></select></label>
+      <a class="density-jump" id="density-jump" href="#regions?section=density">Compare counties at similar population densities</a>
     </div>
     <div class="region-grid">
       <section class="region-chart" aria-labelledby="region-chart-title"><h2 id="region-chart-title"></h2><p id="region-unit"></p><div id="region-bars"></div>
@@ -37,6 +38,26 @@
         <p>Blocs follow table 7 of the Council of Governors’ induction manual. Some peer blocs share counties. The rest of Kenya counts each of the 37 counties once, including Nairobi. <a href="https://maarifa.cog.go.ke/sites/default/files/2022-11/INDUCTION%20MANUAL%20FOR%20GOVERNORS%20AND%20DGS.pdf#page=45">Bloc definitions</a></p>
       </section>
     </div>
+    <section class="county-table density-panel" id="density-panel" aria-labelledby="density-title">
+      <div class="sectionhead"><div><h2 id="density-title" tabindex="-1">How much of Mt. Kenya’s road share remains after accounting for population density?</h2>
+        <p id="density-scope"></p></div></div>
+      <dl class="density-values" aria-live="polite">
+        <div><dt>Observed share</dt><dd id="density-actual"></dd></div>
+        <div><dt>Expected at similar densities</dt><dd id="density-expected"></dd></div>
+        <div><dt>Gap after matching</dt><dd id="density-gap"></dd></div>
+      </dl>
+      <p id="density-finding"></p>
+      <p class="density-controls"><label for="density-k">Peers per Mt. Kenya county</label>
+        <select id="density-k"><option value="3">3 counties</option><option value="5" selected>5 counties</option><option value="7">7 counties</option></select>
+        <span id="density-sensitivity"></span></p>
+      <p class="density-limits">This comparison accounts for county-average population density and land area. Settlement patterns within counties, terrain, traffic, economic activity and past investment can also affect road supply. The gap alone cannot establish why it arose.</p>
+      <details><summary>See how each county was matched</summary>
+        <p>For each Mt. Kenya county, we rank the other 37 by the proportional difference in residents per km², using the absolute log density ratio. We pool the closest counties’ paved kilometres and divide by their combined land area. Applying that rate to the Mt. Kenya county’s own area gives its expected kilometres. A peer can match more than one county.</p>
+        <p id="density-denominator"></p>
+        <div class="scroll"><table><thead><tr><th>Mt. Kenya county</th><th>Residents / km²</th><th>Peer density range</th><th>Observed km</th><th>Expected km</th><th>Peer counties</th></tr></thead><tbody id="density-rows"></tbody></table></div>
+        <button id="density-csv">Download county matches</button>
+      </details>
+    </section>
     <section class="county-table"><div class="sectionhead"><div><h2>How the seven blocs rank</h2><p>Each rate uses pooled road lengths, population and land area. The population and land index sets Kenya to 1.</p></div><a class="button" id="bloc-query" href="#query">Edit ranking in SQL</a></div>
       <div class="scroll region-scroll"><table><thead><tr><th>Bloc</th><th>Counties</th><th>Paved km</th><th>Km / 10k residents</th><th>Km / 100 km²</th><th>Population and land index</th><th id="bloc-share">Class C paved (%)</th></tr></thead><tbody id="bloc-rows"></tbody></table></div></section>
     <p class="region-note" id="region-note"></p>
