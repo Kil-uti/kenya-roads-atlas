@@ -329,17 +329,6 @@ async function share(){
   catch{$("share-url").value=url;$("linkbox").showModal();$("share-url").select()}
 }
 function bind(){
-  $("copy-whatsapp").onclick=async()=>{
-    const message=$("whatsapp-text");
-    try{
-      await navigator.clipboard.writeText(message.value);
-      $("whatsapp-status").textContent="Summary copied. Ready to paste into WhatsApp.";
-    }catch{
-      $("whatsapp-dialog").showModal();
-      message.focus();message.select();
-    }
-  };
-  $("whatsapp-close").onclick=()=>$("whatsapp-dialog").close();
   $("density-k").onchange=e=>{regional.peers=Number(e.target.value);regional.section="density";renderRegions();track()};
   $("density-jump").onclick=e=>{if(e.currentTarget.hash===location.hash)focusDensity()};
   $("region-metric").onchange=e=>{regional.metric=e.target.value;renderRegions();track()};
