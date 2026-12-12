@@ -17,6 +17,7 @@
     <nav aria-label="Main navigation">
       <a href="#findings" data-tab="findings">Findings</a>
       <a href="#regions" data-tab="regions">Regions</a>
+      <a href="#economy" data-tab="economy">Economic output</a>
       <a href="#explore" data-tab="explore">Explorer</a>
       <a href="#query" data-tab="query">SQL workspace</a>
       <a href="#sources" data-tab="sources">Data &amp; methods</a>
@@ -49,7 +50,28 @@
       <section><h2>Where other counties lead</h2><p>The ten highest-scoring counties outside Mt. Kenya together reach <b>3.24</b> on the combined index, close to Mt. Kenya’s <b>3.33</b>. Select the outside ten by road density alone and they lead Mt. Kenya by <b>6.51 to 5.17 paved km per 100 km²</b>. <a href="#regions?network=class_c&amp;measure=area">Compare by land area</a></p></section>
       <section><h2>What the broader map shows</h2><p>On the estimated 2023 mapped paved network, Mt. Kenya’s share is <b>30.4%</b> against <b>23.3%</b> expected with five peers, a 7.1-point gap. The inventories cover different roads, so these figures cannot measure construction over time. <a href="#regions?network=mapped&amp;section=density">See the mapped comparison</a></p></section>
     </div>
+    <p class="findings-limit">The ten counties also produced 23.7% of Kenya’s measured county output in 2024. Their share of paved rural Class C roads was 42.6%. <a href="#economy">Compare economic output and paved roads by county and region</a>.</p>
     <p class="findings-limit">County-average population density alone leaves a gap in both comparisons. Terrain, traffic demand, settlement patterns and past investment could also matter. These figures cannot establish the cause. <a href="#sources">Data and methods</a></p>
+  </section>
+  <section id="economy" class="view" hidden aria-labelledby="economy-title">
+    <div class="heading"><div><h1 id="economy-title">Economic output and paved roads</h1><p>How does Mt. Kenya’s share of Kenya’s paved kilometres compare with its contribution to the economy?</p></div><button class="share" data-share>Copy comparison link</button></div>
+    <div class="region-filters"><label class="inline">Road network <select id="econ-network"><option value="class_c">Rural Class C · 2025 provisional</option><option value="mapped">Mapped paved roads · January 2023 estimate</option></select></label></div>
+    <div class="region-grid econ-lead">
+      <section class="region-chart"><h2>Share of the national total</h2><div id="econ-bars"></div></section>
+      <section class="region-peer"><h2>How large is the difference?</h2><strong id="econ-headline"></strong><p id="econ-takeaway" aria-live="polite"></p><p id="econ-sensitivity"></p></section>
+    </div>
+    <section class="county-table econ-table"><div class="sectionhead"><div><h2>Mt. Kenya and the other 37 counties combined</h2><p id="econ-base"></p></div><button id="econ-csv">Download comparison CSV</button></div><div id="econ-summary-table" class="scroll region-scroll"></div></section>
+    <section class="county-table econ-table"><div class="sectionhead"><div><h2>Inside Mt. Kenya and the Aberdares</h2><p id="econ-county-note"></p></div></div><div id="econ-mount-table" class="scroll region-scroll"></div></section>
+    <section class="county-table econ-table"><div class="sectionhead"><div><h2>The rest of Kenya by region</h2><p id="econ-region-note"></p></div>
+      <label class="inline">Group by <select id="econ-groups"><option value="province">Former province</option><option value="bloc">Economic bloc</option></select></label></div>
+      <div id="econ-region-table" class="scroll region-scroll"></div>
+      <details><summary>Which counties are in each region?</summary><dl id="econ-members"></dl></details>
+    </section>
+    <section class="county-table econ-method"><h2>How the output benchmark works</h2>
+      <p><b>Expected paved km = national paved km × the group’s share of 2024 gross county product.</b> The gap is actual minus expected kilometres. The percentage difference divides that gap by expected kilometres. Each table uses the same national totals and rounds only for display.</p>
+      <p>Gross county product (GCP) measures economic output at current prices. Paved kilometres measure a stock built over many years. A difference from the output benchmark alone cannot tell us how much road a place needs, who paid for it, or whether roads helped generate that output. The 2025 rural inventory and the broader 2023 mapped estimate cover different networks.</p>
+      <p><a href="https://www.knbs.or.ke/wp-content/uploads/2025/12/2025-Gross-County-Product.pdf#page=32">KNBS county output, table 8</a> · <a href="https://www.knbs.or.ke/wp-content/uploads/2026/04/2026-Economic-Survey.pdf#page=312">KNBS rural Class C inventory, table 11.9</a> · <a href="https://doi.org/10.6084/m9.figshare.25415206.v1">Liu et al. mapped roads</a> · <a href="https://maarifa.cog.go.ke/sites/default/files/2022-11/INDUCTION%20MANUAL%20FOR%20GOVERNORS%20AND%20DGS.pdf#page=45">Council of Governors bloc definitions</a></p>
+    </section>
   </section>
   <section id="regions" class="view" hidden>
     <div class="heading"><div><h1>Mt. Kenya and the rest of Kenya</h1><p>Compare the ten Mt. Kenya and Aberdares counties with the other 37 and the strongest regional peer.</p></div><button class="share" data-share>Copy comparison link</button></div>

@@ -5,6 +5,16 @@
 @media(max-width:700px){.shell{width:92%}.mastrow{display:block;padding-top:.75rem}.brand{font-size:1.1rem}.brandmark{width:29px;height:29px;font-size:1.9rem}nav{height:44px;gap:1.1rem}nav a{font-size:.87rem}.heading{align-items:flex-start;flex-direction:column;padding:1.35rem 0 1.05rem;gap:.8rem}.heading h1{font-size:2.35rem}.heading p{font-size:.95rem}.heading .share,.heading .button{min-height:2.3rem}.workbench,.sqlgrid{grid-template-columns:1fr}.mapcanvas{min-height:295px}.mapcard .mapheader h2{font-size:1.25rem}.legend span{font-size:.77rem}.sectionhead{align-items:flex-start}.county-table,.query-results,.methods section{padding:1rem}.county-table .sectionhead,.tabletools{flex-wrap:wrap}.tabletools{gap:.55rem}.sqlgrid .schema dl{columns:2;column-gap:1rem}.schema dl div{break-inside:avoid}.sqlgrid .schema{order:2}footer{gap:.6rem}footer span:last-child{width:100%;margin:0}.controls{display:grid;grid-template-columns:1fr 1fr;gap:.5rem}.controls h2,.controls .presets,.controls .readout{grid-column:1/-1}.controls>label,.countyhead{align-self:center;margin:0}.controls .readout{margin-top:.35rem}.controls .presets{margin-top:0}.mapheader p{font-size:.8rem}}
 @media(max-width:450px){.controls.controls{display:block}.controls.controls>label,.controls.controls .countyhead{margin:.85rem 0 .3rem}.controls.controls .presets{margin-top:.6rem}.controls.controls .readout{margin-top:.85rem}.legend span{white-space:nowrap;letter-spacing:-.035em}#countries{display:none}}
 .region-filters{display:flex;gap:1rem 2rem;flex-wrap:wrap;margin:0 0 1.2rem}
+.econ-lead h3{margin:1.25rem 0 .4rem;font-size:1rem}
+.econ-bar{display:grid;grid-template-columns:8em minmax(1rem,1fr) 4.2em;align-items:center;gap:.6rem;margin:.4rem 0;font-size:.92rem}
+#economy .inline{min-width:0}#econ-network{width:100%;min-width:0}#economy .region-filters .inline{grid-template-columns:minmax(0,1fr)}
+.econ-bar .bar-track{grid-column:auto;height:.7rem}.econ-bar .roads{background:#f1cf75}.econ-bar b{text-align:right;font-variant-numeric:tabular-nums}
+#econ-headline{display:block;margin:.7rem 0;color:var(--teal);font-size:clamp(1.7rem,3.4vw,3rem);letter-spacing:-.045em;line-height:1.04}
+.econ-table .scroll{max-height:none}.econ-table tbody th{position:static;background:white;font-size:inherit;font-weight:600}
+.econ-table th:first-child{text-align:left}.econ-table td,.econ-table th{padding:.65rem .55rem}
+.econ-table details{margin-top:1rem}.econ-table summary{cursor:pointer;color:var(--teal);font-weight:650}
+.econ-table dt{font-weight:650}.econ-table dd{margin:.2rem 0 .75rem;color:var(--muted);line-height:1.45}
+.econ-method p{max-width:100ch;line-height:1.55;margin:.75rem 0 0}
 .region-grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.85fr);gap:1.2rem}
 .region-chart,.region-peer{border:1px solid var(--line);border-radius:.8rem;padding:clamp(1.1rem,2.4vw,2rem)}
 .region-chart{background:var(--deep);color:#f4f7ec}
