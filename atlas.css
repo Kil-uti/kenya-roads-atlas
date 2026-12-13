@@ -28,6 +28,13 @@
 .region-peer{background:white}.region-peer details{border-bottom:1px solid var(--line);padding:.8rem 0}.region-peer summary{cursor:pointer;font-weight:600}
 .region-peer p,.region-note{font-size:.94rem;color:var(--muted);line-height:1.55}.region-peer p{margin:1rem 0 0}.region-scroll{margin-top:1rem}
 .density-jump{align-self:center;text-underline-offset:.2em}
+.atlas-intro{margin:1.25rem 0 .25rem;padding:1.25rem 1.4rem;background:#f4f7f6;border:1px solid #d4dfdc;border-left:4px solid var(--deep);border-radius:.35rem;color:var(--deep)}
+.atlas-intro .intro-kicker{margin:0 0 .3rem;font-size:.78rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--teal)}
+.atlas-intro h2{margin:0 0 .65rem;font-size:clamp(1.25rem,2.1vw,1.6rem);line-height:1.22;letter-spacing:-.02em}
+.atlas-intro p{margin:.6rem 0;max-width:82ch;line-height:1.58;font-size:.98rem}
+.intro-links{display:flex;flex-wrap:wrap;gap:.5rem .65rem;margin-top:.9rem;padding-top:.75rem;border-top:1px solid #d4dfdc}
+.intro-links a{font-size:.88rem;font-weight:600;color:var(--deep);text-decoration:none;padding:.3rem .65rem;background:#fff;border:1px solid #c5d4d0;border-radius:.25rem}
+.intro-links a:hover{background:#e7f2ed;border-color:var(--teal)}
 .findings-lead{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:clamp(1.5rem,4vw,4rem);align-items:center;padding:clamp(1.6rem,4vw,3.5rem) 0 1.5rem}
 .findings-lead h1{font-size:clamp(2.4rem,4.4vw,4.1rem);line-height:1.04;letter-spacing:-.055em;max-width:19ch;margin:0}
 .findings-lead p,.findings-ranks p,.findings-notes p,.findings-limit{line-height:1.55}

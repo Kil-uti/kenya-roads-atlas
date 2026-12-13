@@ -28,6 +28,21 @@
 <main id="main" class="shell">
   <p id="loading" role="status">Loading the county data…</p>
   <section id="findings" class="view" hidden aria-labelledby="findings-title">
+    <section class="atlas-intro" aria-labelledby="atlas-intro-title">
+      <p class="intro-kicker">Start here · About the Kenya Roads Atlas</p>
+      <h2 id="atlas-intro-title">Testing Kenya’s road-allocation debate with open, county-level public data</h2>
+      <p>This atlas began with a familiar Kenyan argument: contrasting the ~700 km Mau Mau rural road network around the Aberdares with single trunk corridors elsewhere such as the Kibwezi–Mutomo–Kitui–Mbondoni highway (A9/B64), and asking whether Central Kenya’s denser tarmac simply reflects colonial-era White Highlands infrastructure, higher population density, and larger economic output — or sixty years of post-independence budget choices.</p>
+      <p>Rather than trading anecdotes, the atlas brings the public record for all <strong>47 counties</strong> into one open workspace: KNBS’s provisional 2025 KeRRA rural Class C road inventory, a 2023 mapped all-roads estimate, KNBS 2025 population projections and 2019 Census rural/urban splits, 2024 Gross County Product (GCP), 49 years of historical district road-development spending (1963–2011, Burgess et al.), and <strong>1,351</strong> national and county project records from National Treasury and Controller of Budget reports (FY 2011/12–2025/26).</p>
+      <p>You do not have to accept any single regional grouping or benchmark on trust. Switch between official economic blocs, former provinces, and political/historical groupings (including Former Central Province and Kalenjin-core counties), test alternative denominators, download every underlying table as CSV, or run your own SQL queries. Where the public record is incomplete — especially regional attribution of recent national road votes — the atlas shows the exact unassigned balance alongside what can be verified.</p>
+      <nav class="intro-links" aria-label="Atlas sections">
+        <a href="#regions?network=class_c&amp;measure=index">Regions &amp; density</a>
+        <a href="#economy?network=class_c&amp;groups=historical&amp;benchmark=outside-capital">Economic output (GCP)</a>
+        <a href="#history?period=regime&amp;groups=historical">1963–2011 regimes</a>
+        <a href="#history?fy=2025&amp;groups=bloc">2012–2026 Treasury ledger</a>
+        <a href="#explore">Custom county Explorer</a>
+        <a href="#query">SQL workspace</a>
+      </nav>
+    </section>
     <div class="findings-lead">
       <div><h1 id="findings-title">Mt. Kenya’s share of Kenya’s paved rural roads</h1>
         <p>For every 100 km of rural Class C road recorded in Kenya in 2025, about <strong>19 km</strong> were in the ten Mt. Kenya and Aberdares counties. For every 100 km of that network that was paved, <strong>43 km</strong> were in those counties.</p>
