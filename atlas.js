@@ -224,11 +224,15 @@ function setHistoryMode(mode){
   if($("hist-tab-panel")) $("hist-tab-panel").setAttribute("aria-selected", String(!isLedger));
   if($("hist-tab-ledger")) $("hist-tab-ledger").setAttribute("aria-selected", String(isLedger));
 }
+const findingsAnchors = new Set(["atlas-intro","ch-density","ch-econ","ch-hist"]);
 function page(){
   const prevTab = s.tab;
+  const rawHash = location.hash.slice(1).split("?")[0];
   readURL();
   syncShellNav();
-  if(!(s.tab==="regions"&&regional.section==="density") && (prevTab!==s.tab || window.scrollY>0)){
+  if(findingsAnchors.has(rawHash)){
+    requestAnimationFrame(()=>{const el=$(rawHash);if(el)el.scrollIntoView({behavior:"smooth",block:"start"});});
+  } else if(!(s.tab==="regions"&&regional.section==="density") && (prevTab!==s.tab || window.scrollY>0)){
     requestAnimationFrame(()=>window.scrollTo({top:0,behavior:"instant"}));
   }
   if(!dataReady){

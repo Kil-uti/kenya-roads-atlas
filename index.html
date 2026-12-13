@@ -52,7 +52,7 @@
       <div class="ed-hero-copy">
         <p class="kicker">2025 rural Class C inventory · provisional</p>
         <h1 id="findings-title">Where Kenya’s rural roads are paved</h1>
-        <p class="hero-deck">The debate contrasting the ~700 km Mau Mau rural road network with trunk corridors such as Kibwezi–Kitui (A9/B64) raises a testable national question. Historical tracks, from New York’s Iroquois Trail to Kenya’s Mau Mau roads, do not stay paved on heritage alone; they remain active arteries only where governments keep pouring capital.</p>
+        <p class="hero-deck">Does Central Kenya’s denser rural tarmac reflect colonial infrastructure, population density, and economic output, or sixty years of post-independence budget choices? <a class="deck-jump" href="#atlas-intro">Read the full framing below ↓</a></p>
         <div class="hero-bars" aria-label="Mt. Kenya share of Kenya’s rural Class C network vs paved rural Class C kilometres">
           <div class="share-row">
             <div class="share-meta"><span>Share of all rural Class C km</span><strong>19%</strong></div>
@@ -95,12 +95,47 @@
       </figure>
     </header>
 
-    <details class="ed-about">
-      <summary>About this atlas: open datasets, 47 counties, and how to challenge every number</summary>
-      <p>This atlas compiles public records for all <strong>47 counties</strong> into one open workspace: KNBS’s provisional 2025 KeRRA rural Class C inventory, a 2023 mapped all-roads estimate, KNBS 2025 population projections and 2019 Census rural/urban splits, 2024 Gross County Product (GCP), 49 years of historical district road-development spending (1963–2011, Burgess et al.), and <strong>1,351</strong> verified national and county project records from National Treasury and Controller of Budget reports (FY 2011/12–2025/26). Switch groupings, test alternative denominators, download CSVs, or write your own SQL queries directly in the browser.</p>
-    </details>
+    <section id="atlas-intro" class="ed-intro-band" aria-labelledby="atlas-intro-title">
+      <div class="ed-intro-prose">
+        <p class="kicker">Start here · About the Kenya Roads Atlas</p>
+        <h2 id="atlas-intro-title">Testing Kenya’s road-allocation debate with open, county-level public data</h2>
+        <p>This atlas began with a familiar Kenyan argument: contrasting the ~700 km Mau Mau rural road network around the Aberdares with single trunk corridors elsewhere such as the Kibwezi–Mutomo–Kitui–Mbondoni highway (A9/B64), and asking whether Central Kenya’s denser tarmac simply reflects <a href="#ch-hist">colonial-era White Highlands infrastructure</a>, <a href="#ch-density">higher population density</a>, and <a href="#ch-econ">larger economic output</a>, or <a href="#history?period=regime&amp;groups=historical">sixty years of post-independence budget choices</a>.</p>
+        <p class="intro-thesis">Historical tracks do not stay paved by inertia. New York’s Iroquois Trail did not evolve into the Erie Canal, Route 5, and Interstate 90 merely because it existed centuries ago; it stayed alive because successive governments kept pouring capital into it, while other historic frontier and caravan trails faded into museum exhibits once funding moved elsewhere. The same dynamic applies here: what kept Mau Mau and colonial-era tracks from becoming museum-worthy historical discourse was <a href="#history?period=regime&amp;groups=historical">sustained post-independence investment</a>.</p>
+        <p>Rather than trading anecdotes, this atlas brings the public record for <a href="#explore">all <strong>47 counties</strong></a> into one open workspace: <a href="#explore?network=class_c&amp;measure=share">KNBS’s provisional 2025 KeRRA rural Class C road inventory</a>, a <a href="#explore?network=mapped&amp;measure=capita">2023 mapped all-roads estimate</a>, KNBS 2025 population projections and <a href="#explore?network=class_c&amp;measure=rural_capita">2019 Census rural/urban splits</a>, <a href="#economy?network=class_c&amp;groups=historical&amp;benchmark=outside-capital">2024 Gross County Product (GCP)</a>, <a href="#history?period=regime&amp;groups=historical">49 years of historical district road-development spending (1963–2011, Burgess et al.)</a>, and <a href="#history?fy=2025&amp;groups=bloc"><strong>1,351</strong> national and county project records</a> from National Treasury and Controller of Budget reports (FY 2011/12–2025/26).</p>
+        <p>You do not have to accept any single regional grouping or benchmark on trust. Switch between official economic blocs, former provinces, and political/historical groupings (including <a href="#economy?network=class_c&amp;groups=historical&amp;benchmark=outside-capital">Former Central Province and Kalenjin-core counties</a>), test alternative denominators, download every underlying table as CSV, or <a href="#query">run your own SQL queries</a>. Where the public record is incomplete (especially regional attribution of recent national road votes), the atlas shows the <a href="#history?fy=2025&amp;groups=bloc">exact unassigned balance</a> alongside what can be verified.</p>
+      </div>
+      <aside class="ed-intro-rail" aria-label="Jump straight to the evidence">
+        <p class="rail-kicker">Jump straight to the evidence</p>
+        <nav class="rail-list" aria-label="Atlas sections">
+          <a class="rail-item" href="#regions?network=class_c&amp;measure=index">
+            <span><strong>Regions &amp; density</strong><small>2.58× total / 2.72× rural rate and +9.0 pp matched-density gap</small></span>
+            <i aria-hidden="true">→</i>
+          </a>
+          <a class="rail-item" href="#economy?network=class_c&amp;groups=historical&amp;benchmark=outside-capital">
+            <span><strong>Economic output (GCP)</strong><small>Former Central (+52.6%) vs Kalenjin-core (+51.7%), ex-Nairobi</small></span>
+            <i aria-hidden="true">→</i>
+          </a>
+          <a class="rail-item" href="#history?period=regime&amp;groups=historical">
+            <span><strong>1963–2011 presidential eras</strong><small>49-year spending swings across Kenyatta, Moi, and Kibaki</small></span>
+            <i aria-hidden="true">→</i>
+          </a>
+          <a class="rail-item" href="#history?fy=2025&amp;groups=bloc">
+            <span><strong>2012–2026 Treasury ledger</strong><small>1,351 verified national &amp; county records + unassigned balance</small></span>
+            <i aria-hidden="true">→</i>
+          </a>
+          <a class="rail-item" href="#explore">
+            <span><strong>Custom county Explorer</strong><small>47-county interactive map, rural/total toggle, and CSV export</small></span>
+            <i aria-hidden="true">→</i>
+          </a>
+          <a class="rail-item" href="#query">
+            <span><strong>SQL workspace</strong><small>Query all 47 counties directly in your browser via SQLite</small></span>
+            <i aria-hidden="true">→</i>
+          </a>
+        </nav>
+      </aside>
+    </section>
 
-    <section class="chapter" aria-labelledby="ch-density-title">
+    <section id="ch-density" class="chapter" aria-labelledby="ch-density-title">
       <div class="chapter-head">
         <div>
           <p class="kicker">Chapter 1 · Population &amp; settlement density</p>
@@ -133,7 +168,7 @@
       </details>
     </section>
 
-    <section class="chapter" aria-labelledby="ch-econ-title">
+    <section id="ch-econ" class="chapter" aria-labelledby="ch-econ-title">
       <div class="chapter-head">
         <div>
           <p class="kicker">Chapter 2 · Economic output (2024 GCP)</p>
@@ -178,7 +213,7 @@
       </div>
     </section>
 
-    <section class="chapter" aria-labelledby="ch-hist-title">
+    <section id="ch-hist" class="chapter" aria-labelledby="ch-hist-title">
       <div class="chapter-head">
         <div>
           <p class="kicker">Chapter 3 · 1963–2011 presidential budgets &amp; colonial history</p>
@@ -439,5 +474,5 @@
   <input id="county-find" type="search" aria-label="Search counties to select" placeholder="Search 47 counties"><div id="choices"></div></dialog>
 <dialog id="linkbox" aria-labelledby="link-title"><h2 id="link-title">Share this analysis</h2><label for="share-url">Analysis link</label><input id="share-url" readonly><button id="close-link">Done</button></dialog>
 <p class="toast" role="status" id="toast" hidden></p>
-<footer class="shell"><span>Kenya Roads Atlas</span><a href="#sources">Sources and methodology</a><span>Edition 8.0 · December 2026</span></footer>
+<footer class="shell"><span>Kenya Roads Atlas</span><a href="#sources">Sources and methodology</a><span>Edition 8.1 · December 2026</span></footer>
 </body></html>
