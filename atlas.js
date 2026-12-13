@@ -60,7 +60,7 @@ const investmentDistricts = [
   {"name":"Kisii","province":"Nyanza","counties":[45,46],"population":[534700,675000,870000,1137000,1438822,1749927],"expenditure":[156212.296875,153615.3125,198837.71875,1962987.5,3681557.25,3987085.5,3907909.5,6089458.5,3823257.5,2961935.25,4215050.0,7226090.0,7205490.5,1651080.75,2152632.0,0.0,1321284.0,4248382.0,3988455.0,4223354.5,120695.125,1201496.5,913656.0625,1039541.5,2896627.75,2029469.625,1956094.0,2197260.75,1455541.875,2583799.25,2979113.25,244045.3125,306901.71875,518445.71875,1841672.125,1926327.5,1079520.75,256291.625,742377.9375,2474593.0,4701726.5,5657854.5,2475311.5,5608495.0,15052482.0,16059644.0,20701476.0,11311987.0,33760504.0]},
   {"name":"Nairobi","province":"Nairobi","counties":[47],"population":[343500,509000,828000,1325000,2082191,3134261],"expenditure":[644555.0,1770223.875,669941.375,642797.8125,637726.0625,378353.21875,644836.9375,1580331.875,4442892.0,4590518.5,1610672.375,1023551.0625,7099005.5,7288586.5,5731901.0,3041221.25,6352826.5,1280756.375,1945917.0,0.0,3176768.5,4102877.5,3786360.75,3219180.0,2684301.5,1122314.25,1406168.625,826733.0625,1407197.625,1309608.375,923997.625,2447448.0,3786030.0,2991762.5,1494327.875,234472.4375,0.0,0.0,0.0,0.0,0.0,107163.515625,942975.75,214874.859375,1933991.0,18691746.0,35374808.0,57944324.0,37717236.0]}
 ];
-const investment = {benchmark:"census",period:"independence",grouping:"bloc",region:mountName};
+const investment = {benchmark:"census",period:"independence",grouping:"bloc",region:mountName,fy:2025,trace:false};
 const investmentCoverageEnd = 2026; // last year considered in this edition's coverage audit
 const economy = {network:"class_c",groups:"province",benchmark:"all"};
 // County codes outside the atlas's ten-county Mt. Kenya bloc, grouped by former province.
@@ -118,6 +118,7 @@ function stateURL(){
   const u=new URL(location.href),p=new URLSearchParams();
   if(s.tab==="history"){
     p.set("benchmark",investment.benchmark);p.set("period",investment.period);
+    if(investment.trace)p.set("fy",investment.fy);
     p.set("groups",investment.grouping);p.set("region",investment.region);
   }
   if(s.tab==="economy"){
@@ -146,6 +147,9 @@ function readURL(){
   regional.section="";
   if(s.tab==="history"){
     const params=new URLSearchParams(pos<0?"":hash.slice(pos+1));
+    const fy=Number(params.get("fy"));
+    investment.trace=traceYears.includes(fy);
+    investment.fy=investment.trace?fy:2025;
     investment.benchmark=params.get("benchmark")==="fixed"?"fixed":"census";
     investment.period=params.get("period")==="calendar"?"calendar":"independence";
     investment.grouping=params.get("groups")==="province"?"province":"bloc";
@@ -184,7 +188,10 @@ function page(){
   document.querySelectorAll("[data-tab]").forEach(a=>{if(a.dataset.tab===s.tab)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});
   if($("sql").value!==s.sql){$("sql").value=s.sql;invalidateSQL();}
   if(s.tab==="explore")render();
-  if(s.tab==="history")renderInvestment();
+  if(s.tab==="history"){
+    renderInvestment();
+    if(investment.trace)requestAnimationFrame(()=>$("trace-title").scrollIntoView({block:"start"}));
+  }
   if(s.tab==="economy")renderEconomy();
   if(s.tab==="regions"){
     renderRegions();
@@ -203,6 +210,685 @@ function investmentRegions(grouping) {
   groups[outsideMountains] = investmentDistricts.filter(d => !groups[mountName].includes(d));
   return groups;
 }
+const traceSources = {
+  "c14": "https://libraryir.parliament.go.ke/server/api/core/bitstreams/9c4d81f5-d077-4eb6-b469-52db0636a9db/content",
+  "c15": "https://libraryir.parliament.go.ke/server/api/core/bitstreams/359683a7-7e03-477d-b9bd-05736828a741/content",
+  "c16": "https://libraryir.parliament.go.ke/server/api/core/bitstreams/700e1fa6-e7e2-4890-a4bc-73d9eaa005d2/content",
+  "c17": "https://libraryir.parliament.go.ke/server/api/core/bitstreams/4bd0e780-fab8-4c17-b02a-52f17f372c7e/content",
+  "c18": "https://bomet.go.ke/wp-content/uploads/2019/08/ANNUAL-IMPLEMENTATION-REPORT-2017-2018.pdf",
+  "c25": "https://bomet.go.ke/wp-content/uploads/2026/03/CGBIRR.pdf",
+  "kt": "https://documents1.worldbank.org/curated/en/566301450872521249/pdf/Kenya-National-Urban-Transport-Improvement-Project-audited-financial-statement-year-ending-June-30-2014.pdf",
+  "n21": "https://newsite.treasury.go.ke/sites/default/files/Reports/Reports/ENERGY-INFRASTRUCTURE-ICT-SECTOR-REPORT_28.09.2021-Revised.pdf",
+  "n22": "https://newsite.treasury.go.ke/sites/default/files/Sector%20Budget%20Reports/Energy-Infrastructure-ICT-SECTOR-Report-.pdf",
+  "n23": "https://newsite.treasury.go.ke/sites/default/files/Sector%20Budget%20Reports/ENERGY-INFRASTRUCTURE-AND-ICT-SECTOR-WORKING-GROUP-REPORT.pdf",
+  "n24": "https://www.treasury.go.ke/sites/default/files/Sector%20Budget%20Reports/2025.26-Energy-Infrastructure-and-ICT-Sector-Report.pdf",
+  "n25": "https://www.treasury.go.ke/sites/default/files/NEW/Final-E.I.I-Sector-Report-18.11.-2025.pdf",
+  "n26": "https://www.treasury.go.ke/sites/default/files/Sector%20Budget%20Reports/2027-2028/FINAL%20EII%20Sector%20Report%2002.10.2026.pdf",
+  "t111": "https://bajetiyetu.treasury.go.ke/uploads/budget-docs/Energy-Infrastructure-and-ICT-Sector-Report-DRAFT.pdf-0.93648000%201671465853.pdf",
+  "t80": "https://bajetiyetu.treasury.go.ke/uploads/budget-docs/ENERGY-INFRASTRUCTURE-ICT-SECTOR-REPORT.pdf-0.21873500%201671464623.pdf",
+  "t170": "https://bajetiyetu.treasury.go.ke/uploads/budget-docs/Energy-ICT-and-Infrasctructure-Sector.pdf-0.79375200%201671521869.pdf",
+  "t230": "https://bajetiyetu.treasury.go.ke/uploads/budget-docs/EnergyPhysical-Infrastructure-ICT-Sector-Report.pdf-0.84575900%201674027224.pdf",
+  "t262": "https://bajetiyetu.treasury.go.ke/uploads/budget-docs/Energy-Infrastructure-And-Information-Communications-Technology-EII-Sector-Report-2.pdf-0.10193800%201674044690.pdf",
+  "t274": "https://bajetiyetu.treasury.go.ke/uploads/budget-docs/ENERGY-INFRASTRUCTURE-AND-INFORMATION-COMMUNICATIONS-TECHNOLOGY-SECTOR.pdf-0.30543300%201674048146.pdf"
+};
+const traceVotes = [[2012,62717,"t230",30],[2013,49458,"t262",34],[2014,63283,"t274",62],[2015,76985,"t274",62],[2016,75946,"t274",62],[2017,107306,"t111",88],[2018,88308,"t80",97],[2019,105228,"n21",92],[2020,171334,"n21",92],[2021,128597,"n21",92],[2022,130595,"n24",94],[2023,90263,"n25",82],[2024,82308,"n26",87],[2025,120773,"n26",87],[2026,173513,"n26",87]];
+const traceRecords = [
+  [2013,"national","P124109-8.6",[],"Kenya Transport Sector Support Project · construction of roads (note 8.6)",null,432.14513655,"kt",32],
+  [2013,"national","T262-1",[6],"Voi - Mwatate - Wundanyi",null,702.0,"t262",132],
+  [2013,"national","T262-12",[29],"Chepterit - Baraton University – Kimondi",null,118.0,"t262",139],
+  [2013,"national","T262-16",[40],"Enjinja-Bumala",null,604.0,"t262",142],
+  [2013,"national","T262-17",[41],"Ndori- Ng'iya & Kogelo Access",null,350.0,"t262",142],
+  [2013,"national","T262-18",[41],"Rangala-Siaya- Bondo",null,41.0,"t262",143],
+  [2013,"national","T262-2",[28,30],"Lot 1: Loruk- Barpelo",null,750.0,"t262",132],
+  [2013,"national","T262-20",[43],"Kendu Bay-Homa Bay",null,501.0,"t262",144],
+  [2013,"national","T262-21",[43],"Homa Bay-Mbita",null,522.0,"t262",145],
+  [2013,"national","T262-22",[43],"Mbita cause way Bridge",null,50.0,"t262",146],
+  [2013,"national","T262-23",[43,44],"Rodi Kopany - Karungu",null,210.0,"t262",146],
+  [2013,"national","T262-24",[44],"Kehancha-Suna - Masara",null,300.0,"t262",147],
+  [2013,"national","T262-28",[7],"Garissa-Dadaab- Liboi (A3)",null,0.0,"t262",148],
+  [2013,"national","T262-3",[7],"Modika - Nuno (phase II)",null,155.0,"t262",133],
+  [2013,"national","T262-30",[2],"Mwabugu - Mamba (A14)",null,0.0,"t262",149],
+  [2013,"national","T262-31",[8,10],"Wajir - Buna - Moyale",null,20.0,"t262",149],
+  [2013,"national","T262-32",[13,14],"Ena-Ishiara Chiakariga",null,0.0,"t262",149],
+  [2013,"national","T262-33",[16],"Kangundo -Mwala",null,7.0,"t262",150],
+  [2013,"national","T262-35",[22],"Ngewa - Kibichoi - Jn D397 (Ichaweri) (RUIRU)",null,0.0,"t262",151],
+  [2013,"national","T262-39",[35,36],"Bomet-Litein",null,0.0,"t262",151],
+  [2013,"national","T262-40",[37,39],"Mumias – Bungoma",null,0.0,"t262",152],
+  [2013,"national","T262-41",[39],"Malakisi – Lwakhakha",null,9.0,"t262",152],
+  [2013,"national","T262-42",[43,44],"Rongo - Homa Bay",null,10.0,"t262",152],
+  [2013,"national","T262-43",[32],"Lanet-Ndundori",null,400.0,"t262",153],
+  [2013,"national","T262-45",[10],"Merille-Marsarbit",null,1501.0,"t262",154],
+  [2013,"national","T262-46",[10],"Marsarbit-Turbi",null,2981.0,"t262",154],
+  [2013,"national","T262-47",[14,16,20,21],"Kenol-Sagana",null,0.0,"t262",155],
+  [2013,"national","T262-48",[10],"Turbi-Moyale",null,1480.0,"t262",155],
+  [2013,"national","T262-5",[12,13],"Chiakariga - Meru",null,450.0,"t262",134],
+  [2013,"national","T262-51",[27],"Eldoret Town Bypass",null,0.0,"t262",156],
+  [2013,"national","T262-55",[6],"Mwatate – Taveta",null,46.0,"t262",158],
+  [2013,"national","T262-58",[22],"NBI - THIKA Road Lot 3",null,2811.0,"t262",159],
+  [2013,"national","T262-59",[17,34],"Emali-Oloitoktok",null,252.0,"t262",159],
+  [2013,"national","T262-6",[15],"Thua Bridge",null,50.0,"t262",135],
+  [2013,"national","T262-7",[18,32],"Oljororok - Ndundori Road",null,160.0,"t262",136],
+  [2013,"national","T262-8",[18],"Magumu - Njambini",null,60.0,"t262",136],
+  [2013,"national","T262-9",[19,20],"Kutus -Kerugoya - Karatina",null,200.0,"t262",137],
+  [2014,"county","CoB-15-roadconstruction",[15],"Road construction",null,182,"c14",109],
+  [2014,"county","CoB-21-roadgradingandconstruction",[21],"Road grading and construction",null,304,"c14",148],
+  [2014,"county","CoB-22-roadconstructionandrehabilitation",[22],"Road construction and rehabilitation",null,201.2,"c14",91],
+  [2014,"county","CoB-34-roadconstruction",[34],"Road construction",null,80.2,"c14",80],
+  [2014,"county","CoB-4-roadconstruction",[4],"Road construction",null,44.7,"c14",186],
+  [2014,"county","CoB-44-roadconstruction",[44],"Road construction",null,168,"c14",141],
+  [2014,"county","CoB-45-roadconstructionandgrading",[45],"Road construction and grading",null,248,"c14",102],
+  [2014,"county","CoB-9-roadconstruction",[9],"Road construction",null,351,"c14",130],
+  [2014,"national","P124109-8.6",[],"Kenya Transport Sector Support Project · construction of roads (note 8.6)",null,1549.45086168,"kt",32],
+  [2014,"national","T262-1",[6],"Voi - Mwatate - Wundanyi",null,852.0,"t262",132],
+  [2014,"national","T262-12",[29],"Chepterit - Baraton University – Kimondi",null,287.0,"t262",139],
+  [2014,"national","T262-16",[40],"Enjinja-Bumala",null,376.0,"t262",142],
+  [2014,"national","T262-17",[41],"Ndori- Ng'iya & Kogelo Access",null,152.0,"t262",142],
+  [2014,"national","T262-18",[41],"Rangala-Siaya- Bondo",null,173.0,"t262",143],
+  [2014,"national","T262-2",[28,30],"Lot 1: Loruk- Barpelo",null,596.0,"t262",132],
+  [2014,"national","T262-20",[43],"Kendu Bay-Homa Bay",null,194.0,"t262",144],
+  [2014,"national","T262-21",[43],"Homa Bay-Mbita",null,562.0,"t262",145],
+  [2014,"national","T262-22",[43],"Mbita cause way Bridge",null,95.0,"t262",146],
+  [2014,"national","T262-23",[43,44],"Rodi Kopany - Karungu",null,144.0,"t262",146],
+  [2014,"national","T262-24",[44],"Kehancha-Suna - Masara",null,429.0,"t262",147],
+  [2014,"national","T262-28",[7],"Garissa-Dadaab- Liboi (A3)",null,28.0,"t262",148],
+  [2014,"national","T262-3",[7],"Modika - Nuno (phase II)",null,294.0,"t262",133],
+  [2014,"national","T262-30",[2],"Mwabugu - Mamba (A14)",null,7.0,"t262",149],
+  [2014,"national","T262-31",[8,10],"Wajir - Buna - Moyale",null,65.0,"t262",149],
+  [2014,"national","T262-32",[13,14],"Ena-Ishiara Chiakariga",null,113.0,"t262",149],
+  [2014,"national","T262-33",[16],"Kangundo -Mwala",null,13.0,"t262",150],
+  [2014,"national","T262-35",[22],"Ngewa - Kibichoi - Jn D397 (Ichaweri) (RUIRU)",null,5.0,"t262",151],
+  [2014,"national","T262-39",[35,36],"Bomet-Litein",null,84.0,"t262",151],
+  [2014,"national","T262-40",[37,39],"Mumias – Bungoma",null,3.0,"t262",152],
+  [2014,"national","T262-41",[39],"Malakisi – Lwakhakha",null,6.0,"t262",152],
+  [2014,"national","T262-42",[43,44],"Rongo - Homa Bay",null,6.0,"t262",152],
+  [2014,"national","T262-43",[32],"Lanet-Ndundori",null,319.0,"t262",153],
+  [2014,"national","T262-45",[10],"Merille-Marsarbit",null,3012.0,"t262",154],
+  [2014,"national","T262-46",[10],"Marsarbit-Turbi",null,3442.0,"t262",154],
+  [2014,"national","T262-47",[14,16,20,21],"Kenol-Sagana",null,3.0,"t262",155],
+  [2014,"national","T262-48",[10],"Turbi-Moyale",null,3669.0,"t262",155],
+  [2014,"national","T262-5",[12,13],"Chiakariga - Meru",null,496.0,"t262",134],
+  [2014,"national","T262-51",[27],"Eldoret Town Bypass",null,1.0,"t262",156],
+  [2014,"national","T262-55",[6],"Mwatate – Taveta",null,664.0,"t262",158],
+  [2014,"national","T262-58",[22],"NBI - THIKA Road Lot 3",null,0.0,"t262",159],
+  [2014,"national","T262-59",[17,34],"Emali-Oloitoktok",null,569.0,"t262",159],
+  [2014,"national","T262-6",[15],"Thua Bridge",null,73.0,"t262",135],
+  [2014,"national","T262-7",[18,32],"Oljororok - Ndundori Road",null,325.0,"t262",136],
+  [2014,"national","T262-8",[18],"Magumu - Njambini",null,150.0,"t262",136],
+  [2014,"national","T262-9",[19,20],"Kutus -Kerugoya - Karatina",null,38.0,"t262",137],
+  [2015,"county","CoB-16-constructionofaccessroads",[16],"Construction of access roads",null,700,"c15",165],
+  [2015,"county","CoB-23-constructionofroadsanddrifts",[23],"Construction of roads and drifts",null,726.4,"c15",277],
+  [2015,"county","CoB-3-constructionofaccessroads",[3],"Construction of access roads",null,404.6,"c15",120],
+  [2015,"county","CoB-36-constructionofroadsbridgesandculverts",[36],"Construction of roads, bridges and culverts",null,424.5,"c15",52],
+  [2015,"county","CoB-39-constructionofroadsandbridges",[39],"Construction of roads and bridges",null,706.96,"c15",58],
+  [2015,"county","CoB-44-ombohospitallooproadupgrade",[44],"Ombo Hospital loop road upgrade",null,83.7,"c15",193],
+  [2015,"county","CoB-47-constructionofaccessroadsongoingprojects",[47],"Construction of access roads (ongoing projects)",null,217.12,"c15",209],
+  [2015,"county","CoB-8-wajirtownroadtarmacking",[8],"Wajir town road tarmacking",null,964,"c15",292],
+  [2015,"national","T262-1",[6],"Voi - Mwatate - Wundanyi",null,572.0,"t262",132],
+  [2015,"national","T262-12",[29],"Chepterit - Baraton University – Kimondi",null,827.0,"t262",139],
+  [2015,"national","T262-16",[40],"Enjinja-Bumala",null,686.0,"t262",142],
+  [2015,"national","T262-17",[41],"Ndori- Ng'iya & Kogelo Access",null,82.0,"t262",142],
+  [2015,"national","T262-18",[41],"Rangala-Siaya- Bondo",null,116.0,"t262",143],
+  [2015,"national","T262-2",[28,30],"Lot 1: Loruk- Barpelo",null,1376.0,"t262",132],
+  [2015,"national","T262-20",[43],"Kendu Bay-Homa Bay",null,164.0,"t262",144],
+  [2015,"national","T262-21",[43],"Homa Bay-Mbita",null,912.0,"t262",145],
+  [2015,"national","T262-22",[43],"Mbita cause way Bridge",null,200.0,"t262",146],
+  [2015,"national","T262-23",[43,44],"Rodi Kopany - Karungu",null,330.0,"t262",146],
+  [2015,"national","T262-24",[44],"Kehancha-Suna - Masara",null,2229.0,"t262",147],
+  [2015,"national","T262-28",[7],"Garissa-Dadaab- Liboi (A3)",null,0.0,"t262",148],
+  [2015,"national","T262-3",[7],"Modika - Nuno (phase II)",null,594.0,"t262",133],
+  [2015,"national","T262-30",[2],"Mwabugu - Mamba (A14)",null,0.0,"t262",149],
+  [2015,"national","T262-31",[8,10],"Wajir - Buna - Moyale",null,0.0,"t262",149],
+  [2015,"national","T262-32",[13,14],"Ena-Ishiara Chiakariga",null,38.0,"t262",149],
+  [2015,"national","T262-33",[16],"Kangundo -Mwala",null,0.0,"t262",150],
+  [2015,"national","T262-35",[22],"Ngewa - Kibichoi - Jn D397 (Ichaweri) (RUIRU)",null,0.0,"t262",151],
+  [2015,"national","T262-39",[35,36],"Bomet-Litein",null,0.0,"t262",151],
+  [2015,"national","T262-40",[37,39],"Mumias – Bungoma",null,0.0,"t262",152],
+  [2015,"national","T262-41",[39],"Malakisi – Lwakhakha",null,0.0,"t262",152],
+  [2015,"national","T262-42",[43,44],"Rongo - Homa Bay",null,0.0,"t262",152],
+  [2015,"national","T262-43",[32],"Lanet-Ndundori",null,155.0,"t262",153],
+  [2015,"national","T262-45",[10],"Merille-Marsarbit",null,3629.0,"t262",154],
+  [2015,"national","T262-46",[10],"Marsarbit-Turbi",null,4351.0,"t262",154],
+  [2015,"national","T262-47",[14,16,20,21],"Kenol-Sagana",null,0.0,"t262",155],
+  [2015,"national","T262-48",[10],"Turbi-Moyale",null,4644.0,"t262",155],
+  [2015,"national","T262-5",[12,13],"Chiakariga - Meru",null,1176.0,"t262",134],
+  [2015,"national","T262-51",[27],"Eldoret Town Bypass",null,0.0,"t262",156],
+  [2015,"national","T262-55",[6],"Mwatate – Taveta",null,1825.0,"t262",158],
+  [2015,"national","T262-58",[22],"NBI - THIKA Road Lot 3",null,500.0,"t262",159],
+  [2015,"national","T262-59",[17,34],"Emali-Oloitoktok",null,958.0,"t262",159],
+  [2015,"national","T262-6",[15],"Thua Bridge",null,323.0,"t262",135],
+  [2015,"national","T262-7",[18,32],"Oljororok - Ndundori Road",null,485.0,"t262",136],
+  [2015,"national","T262-8",[18],"Magumu - Njambini",null,540.0,"t262",136],
+  [2015,"national","T262-9",[19,20],"Kutus -Kerugoya - Karatina",null,125.0,"t262",137],
+  [2016,"county","CoB-42-accessroadsandbridgesacross35wardsincludessettlementofpendingbills",[42],"Access roads and bridges across 35 wards (includes settlement of pending bills)",null,557.81,"c16",146],
+  [2016,"national","110101",[6],"Voi - Mwatate -Wundanyi (phase I&II) Road",2077.0,2174.0,"t170",75],
+  [2016,"national","110201",[28,30],"Loruk - Barpelo Road",3170.0,4061.0,"t170",74],
+  [2016,"national","110301",[7],"Modika - Nuno Road (phase II)",868.0,1041.0,"t170",75],
+  [2016,"national","110501",[12,13],"Chiakariga - Meru Road",1845.0,2386.0,"t170",72],
+  [2016,"national","110701",[18,32],"Oljororok - Ndundori Road",408.0,758.0,"t170",71],
+  [2016,"national","111201",[29],"Chepterit - Baraton University - Kimondi Road",1014.0,1464.0,"t170",73],
+  [2016,"national","111801",[41],"Rangala-Siaya-Bondo Road",1692.0,1692.0,"t170",73],
+  [2016,"national","112301",[43,44],"Rodi Kopany -Ndhiwa - Karungu Road",538.0,786.0,"t170",73],
+  [2016,"national","112401",[44],"Kehancha-Suna -Masara Road",2069.0,3359.0,"t170",71],
+  [2016,"national","116601",[22,47],"Nairobi - Thika Highway Improvement Project Lot 1 & 2",20024.0,21347.0,"t170",71],
+  [2016,"national","116801",[17,34],"Emali- Oloitoktok Road",4993.0,4993.0,"t170",72],
+  [2016,"national","117001",[1],"Jn. A109 (Changamwe round about) -Moi International Airport Access Road & Port Reitz Road",1086.0,3068.0,"t170",72],
+  [2016,"national","117101",[10,11],"Isiolo - Merille Road",4.0,9.0,"t170",72],
+  [2016,"national","T21-homabaymbitaroad",[43],"Homa Bay-Mbita Road",3328.0,3791.0,"t170",73],
+  [2016,"national","T21-kangemagacharageroad",[21],"Kangema - Gacharage Road",1714.0,2876.0,"t170",73],
+  [2016,"national","T21-marsarbitturbiroad",[10],"Marsarbit- Turbi Road",11279.0,12616.0,"t170",71],
+  [2016,"national","T21-mbitacausewaybridge",[43],"Mbita cause way Bridge",319.0,630.0,"t170",71],
+  [2016,"national","T21-mwatatetavetaroad",[6],"Mwatate - Taveta Road",2339.0,5828.0,"t170",73],
+  [2016,"national","T21-turbimoyaleroad",[10],"Turbi - Moyale Road",9377.0,12077.0,"t170",71],
+  [2017,"county","CoB-10-marsabitroadbitumenupgrade",[10],"Marsabit road bitumen upgrade",null,30.0,"c17",198],
+  [2017,"county","CoB-12-mauaroadsupgrade",[12],"Maua roads upgrade",null,47.528551,"c17",205],
+  [2017,"county","CoB-14-embukibuguroad",[14],"Embu–Kibugu road",null,301.501195,"c17",77],
+  [2017,"county","CoB-14-mbirurinduuriroad",[14],"Mbiruri–Nduuri road",null,37.85359,"c17",77],
+  [2017,"county","CoB-15-kituischoolithookweshowgroundairstriproad",[15],"Kitui School–Ithookwe Showground–airstrip road",null,72.164829,"c17",154],
+  [2017,"county","CoB-19-gathorongaindayaroad",[19],"Gathorongai–Ndaya road",null,6.070605,"c17",266],
+  [2017,"county","CoB-19-mukurinokoineroad",[19],"Mukurino–Koine road",null,6.531931,"c17",266],
+  [2017,"county","CoB-3-b8sultanpalaceroad",[3],"B8–Sultan Palace road",null,72.0,"c17",127],
+  [2017,"county","CoB-3-bppetrolstationedenrockroad",[3],"BP petrol station–Eden Rock road",null,90.0,"c17",127],
+  [2017,"county","CoB-3-malindihighmuyeyenewbusparkbitumenupgrade",[3],"Malindi High–Muyeye–New Bus Park bitumen upgrade",null,130.0,"c17",127],
+  [2017,"county","CoB-3-malindingalahgmkisumundogokanuofficepaving",[3],"Malindi Ngala–HGM–Kisumu Ndogo–KANU Office paving",null,101.0,"c17",127],
+  [2017,"county","CoB-30-marigattownbitumenroad",[30],"Marigat town bitumen road",null,13.974355,"c17",45],
+  [2017,"county","CoB-33-naroktownshiproadrehabilitation",[33],"Narok Township road rehabilitation",null,80.214967,"c17",247],
+  [2017,"county","CoB-40-constructionandtarmackingofmajorandaccessroads",[40],"Construction and tarmacking of major and access roads",null,228.636875,"c17",64],
+  [2017,"county","CoB-44-kiringibridge",[44],"Kiringi Bridge",null,93.366827,"c17",211],
+  [2017,"county","CoB-44-uririoriaroad",[44],"Uriri–Oria road",null,128.0,"c17",211],
+  [2017,"county","CoB-47-haccoindustriesaccessroad",[47],"HACCO Industries access road",null,36.185554,"c17",228],
+  [2017,"county","CoB-47-majimazuriaccessroads",[47],"Maji Mazuri access roads",null,33.801213,"c17",228],
+  [2017,"county","CoB-7-garsweingababaroad",[7],"Garswein–Gababa road",null,56.0,"c17",83],
+  [2017,"national","102602",[1],"Dualling of Mombasa - Mariakani Road (Lot 1: Msa - Kwa Jomvu)",113.0,1010.0,"t111",122],
+  [2017,"national","110101",[6],"Voi - Mwatate -Wundanyi (phase I&II) Road",2174.0,2690.0,"t111",119],
+  [2017,"national","110201",[28,30],"Loruk - Barpelo Road",4061.0,4561.0,"t111",118],
+  [2017,"national","110301",[7],"Modika - Nuno Road (phase II)",1041.0,1050.0,"t111",120],
+  [2017,"national","110501",[12,13],"Chiakariga - Meru Road",2386.0,2794.0,"t111",115],
+  [2017,"national","110701",[18,32],"Oljororok - Ndundori Road",758.0,1377.0,"t111",112],
+  [2017,"national","111201",[29],"Chepterit - Baraton University - Kimondi Road",1464.0,1492.0,"t111",116],
+  [2017,"national","111801",[41],"Rangala-Siaya-Bondo Road",1692.0,1717.0,"t111",116],
+  [2017,"national","112301",[43,44],"Rodi Kopany -Ndhiwa - Karungu Road",786.0,1139.0,"t111",117],
+  [2017,"national","112401",[44],"Kehancha-Suna -Masara Road",3359.0,4137.0,"t111",113],
+  [2017,"national","114501",[15,17],"Kibwezi - Mutomo -Kitui Road (B7)",0.0,5281.0,"t111",119],
+  [2017,"national","116101",[27],"Eldoret Town Bypass Road",239.0,239.0,"t111",118],
+  [2017,"national","116601",[22,47],"Nairobi - Thika Highway Improvement Project Lot 1 & 2",21347.0,22003.0,"t111",113],
+  [2017,"national","116801",[17,34],"Emali- Oloitoktok Road",4993.0,5143.0,"t111",114],
+  [2017,"national","117001",[1],"Jn. A109 (Changamwe round about) -Moi International Airport Access Road & Port Reitz Road",3068.0,5461.0,"t111",114],
+  [2017,"national","117101",[10,11],"Isiolo - Merille Road",9.0,9.0,"t111",114],
+  [2018,"county","CoB-10-marsabittownroadupgrading",[10],"Marsabit town road upgrading",null,56.875221,"c18",191],
+  [2018,"county","CoB-14-mbirurinduuribitumenupgrade",[14],"Mbiruri–Nduuri bitumen upgrade",null,34.924139,"c18",73],
+  [2018,"county","CoB-15-oilibyapetrolstationjubileecollegeroad",[15],"Oilibya petrol station–Jubilee College road",null,29.772926,"c18",147],
+  [2018,"county","CoB-22-constructionofgithunguricbdroads",[22],"Construction of Githunguri CBD roads",null,50.0,"c18",116],
+  [2018,"county","CoB-3-malinditownshiproadpaving",[3],"Malindi township road paving",null,72.53834,"c18",123],
+  [2018,"county","CoB-31-ewasongirobridgeinmukogodowest",[31],"Ewaso Ngiro bridge in Mukogodo West",null,24.76022,"c18",160],
+  [2018,"county","CoB-36-countywideroadconstruction",[36],"Countywide road construction",null,160.697104,"c18",48],
+  [2018,"county","CoB-44-uririoriaroadupgrading",[44],"Uriri–Oria road upgrading",null,45.13861,"c18",205],
+  [2018,"county","CoB-47-constructionofroadsother",[47],"Construction of roads – other",null,438.245841,"c18",223],
+  [2018,"national","102602",[1],"Dualling of Mombasa - Mariakani Road (Lot 1: Msa - Kwa Jomvu)",1010.0,2324.0,"t111",122],
+  [2018,"national","110101",[6],"Voi - Mwatate -Wundanyi (phase I&II) Road",2690.0,3042.0,"t111",119],
+  [2018,"national","110201",[28,30],"Loruk - Barpelo Road",4561.0,5061.0,"t111",118],
+  [2018,"national","110301",[7],"Modika - Nuno Road (phase II)",1050.0,1120.0,"t111",120],
+  [2018,"national","110501",[12,13],"Chiakariga - Meru Road",2794.0,3196.0,"t111",115],
+  [2018,"national","110701",[18,32],"Oljororok - Ndundori Road",1377.0,1944.0,"t111",112],
+  [2018,"national","111201",[29],"Chepterit - Baraton University - Kimondi Road",1492.0,1524.0,"t111",116],
+  [2018,"national","111801",[41],"Rangala-Siaya-Bondo Road",1717.0,1717.0,"t111",116],
+  [2018,"national","112301",[43,44],"Rodi Kopany -Ndhiwa - Karungu Road",1139.0,1222.0,"t111",117],
+  [2018,"national","112401",[44],"Kehancha-Suna -Masara Road",4137.0,5429.0,"t111",113],
+  [2018,"national","114001",[33],"Narok - Sekenani Road (C12)",297.0,476.0,"t111",128],
+  [2018,"national","114501",[15,17],"Kibwezi - Mutomo -Kitui Road (B7)",5281.0,7363.0,"t111",119],
+  [2018,"national","116101",[27],"Eldoret Town Bypass Road",239.0,1446.0,"t111",118],
+  [2018,"national","116601",[22,47],"Nairobi - Thika Highway Improvement Project Lot 1 & 2",22003.0,22058.0,"t111",113],
+  [2018,"national","116801",[17,34],"Emali- Oloitoktok Road",5143.0,5163.0,"t111",114],
+  [2018,"national","117001",[1],"Jn. A109 (Changamwe round about) -Moi International Airport Access Road & Port Reitz Road",5461.0,4351.0,"t111",114],
+  [2018,"national","117101",[10,11],"Isiolo - Merille Road",9.0,158.0,"t111",114],
+  [2019,"national","102602",[1],"Dualling of Mombasa - Mariakani Road (Lot 1: Msa - Kwa Jomvu)",1974.0,4266.0,"n21",157],
+  [2019,"national","110101",[6],"Voi - Mwatate -Wundanyi (phase I&II) Road",2899.0,2946.0,"n21",158],
+  [2019,"national","110201",[28,30],"Loruk - Barpelo Road",5540.0,5936.0,"n21",158],
+  [2019,"national","110301",[7],"Modika - Nuno Road (phase II)",1147.0,1220.0,"n21",159],
+  [2019,"national","110501",[12,13],"Chiakariga - Meru Road",3743.0,4093.0,"n21",153],
+  [2019,"national","110701",[18,32],"Oljororok - Ndundori Road",2070.0,2120.0,"n21",152],
+  [2019,"national","111201",[29],"Chepterit - Baraton University - Kimondi Road",1477.0,1521.0,"n21",159],
+  [2019,"national","111801",[41],"Rangala-Siaya-Bondo Road",1679.0,1717.0,"n21",153],
+  [2019,"national","112301",[43,44],"Rodi Kopany -Ndhiwa - Karungu Road",1338.0,1347.0,"n21",159],
+  [2019,"national","112401",[44],"Kehancha-Suna -Masara Road",5348.0,5583.0,"n21",152],
+  [2019,"national","114001",[33],"Narok - Sekenani Road (C12)",739.0,1241.0,"n21",155],
+  [2019,"national","114501",[15,17],"Kibwezi - Mutomo -Kitui Road (B7)",8510.0,11445.0,"n21",159],
+  [2019,"national","116001",[26],"Kitale -Endebes -Suam Road",794.0,1400.0,"n21",154],
+  [2019,"national","116101",[27],"Eldoret Town Bypass Road",617.0,1667.0,"n21",160],
+  [2019,"national","116601",[22,47],"Nairobi - Thika Highway Improvement Project Lot 1 & 2",27334.0,27984.0,"n21",153],
+  [2019,"national","116801",[17,34],"Emali- Oloitoktok Road",5197.0,5251.0,"n21",160],
+  [2019,"national","117001",[1],"Jn. A109 (Changamwe round about) -Moi International Airport Access Road & Port Reitz Road",4803.0,5045.0,"n21",153],
+  [2019,"national","117401",[30],"Marigat Bridge",0.0,172.0,"n21",160],
+  [2019,"national","117501",[15],"Endau Bridge",1.0,41.0,"n21",160],
+  [2019,"national","122001",[47],"Ngong Road - Kibera - Kungu Karumba - Langata Road (MISSING LINK NO. 12)",990.0,1440.0,"n21",145],
+  [2019,"national","125501",[35],"Kericho By-pass",2.0,152.0,"n21",147],
+  [2019,"national","125801",[22],"Thika Bypass/Link Roads",150.0,450.0,"n21",147],
+  [2019,"national","125901",[47],"Eastlands Roads Phase II",208.0,478.0,"n21",147],
+  [2019,"national","133711",[31],"Rumuruti - Sipili -Ndindika",460.0,708.0,"n21",130],
+  [2019,"national","133818",[17],"Kali- Kikima-Kitundu- Kuthungu-Nduluku/ Kikima Kyambalasi/ Forest-Kikima And Kikima Utangwa Township Roads",240.0,240.0,"n21",141],
+  [2019,"national","133921",[18],"Captain - Ndemi -Wanjohi-Ndunyu Njeru",277.0,139.0,"n21",141],
+  [2019,"national","133929",[11],"Isiolo Town Roads Lot 2",101.0,205.0,"n21",133],
+  [2019,"national","134123",[12],"Kisima - Kibirichia -Kima - Ruiri",816.0,1060.0,"n21",130],
+  [2019,"national","135401",[2],"Samburu- Kinango",383.0,643.0,"n21",130],
+  [2019,"national","135411",[15],"Kamuongo – Kandwia – Gai – Kyuso – Tymua",204.0,357.0,"n21",133],
+  [2019,"national","142401",[1],"Mombasa Gate Bridge (Likoni Bridge)",2.0,4.0,"n21",162],
+  [2019,"national","T21-homabaymbitaroad",[43],"Homa Bay-Mbita Road",3959.0,4008.0,"n21",153],
+  [2019,"national","T21-kangemagacharageroad",[21],"Kangema - Gacharage Road",3953.0,4153.0,"n21",153],
+  [2019,"national","T21-marsarbitturbiroad",[10],"Marsarbit- Turbi Road",13221.0,13305.0,"n21",152],
+  [2019,"national","T21-mbitacausewaybridge",[43],"Mbita cause way Bridge",1037.0,1066.0,"n21",152],
+  [2019,"national","T21-mwatatetavetaroad",[6],"Mwatate - Taveta Road",9922.0,10927.0,"n21",153],
+  [2019,"national","T21-turbimoyaleroad",[10],"Turbi - Moyale Road",13585.0,13685.0,"n21",152],
+  [2020,"national","102602",[1],"Dualling of Mombasa - Mariakani Road (Lot 1: Msa - Kwa Jomvu)",4266.0,9844.0,"n21",157],
+  [2020,"national","102603",[1,3],"Dualling of Mombasa - Mariakani Road (Lot 2: Kwa Jomvu - Mariakani)",49.0,100.0,"n21",157],
+  [2020,"national","110101",[6],"Voi - Mwatate -Wundanyi (phase I&II) Road",2946.0,3016.0,"n21",158],
+  [2020,"national","110201",[28,30],"Loruk - Barpelo Road",5936.0,6464.0,"n21",158],
+  [2020,"national","110301",[7],"Modika - Nuno Road (phase II)",1220.0,1220.0,"n21",159],
+  [2020,"national","110501",[12,13],"Chiakariga - Meru Road",4093.0,4869.0,"n21",153],
+  [2020,"national","110701",[18,32],"Oljororok - Ndundori Road",2120.0,2536.0,"n21",152],
+  [2020,"national","111201",[29],"Chepterit - Baraton University - Kimondi Road",1521.0,1521.0,"n21",159],
+  [2020,"national","111801",[41],"Rangala-Siaya-Bondo Road",1717.0,1754.0,"n21",153],
+  [2020,"national","112301",[43,44],"Rodi Kopany -Ndhiwa - Karungu Road",1347.0,1347.0,"n21",159],
+  [2020,"national","112401",[44],"Kehancha-Suna -Masara Road",5583.0,5783.0,"n21",152],
+  [2020,"national","114001",[33],"Narok - Sekenani Road (C12)",1241.0,1927.0,"n21",155],
+  [2020,"national","114501",[15,17],"Kibwezi - Mutomo -Kitui Road (B7)",11445.0,18551.0,"n21",159],
+  [2020,"national","116001",[26],"Kitale -Endebes -Suam Road",1400.0,1822.0,"n21",154],
+  [2020,"national","116101",[27],"Eldoret Town Bypass Road",1667.0,5804.0,"n21",160],
+  [2020,"national","116601",[22,47],"Nairobi - Thika Highway Improvement Project Lot 1 & 2",27984.0,28469.0,"n21",153],
+  [2020,"national","116801",[17,34],"Emali- Oloitoktok Road",5251.0,5275.0,"n21",160],
+  [2020,"national","117001",[1],"Jn. A109 (Changamwe round about) -Moi International Airport Access Road & Port Reitz Road",5045.0,5319.0,"n21",153],
+  [2020,"national","117401",[30],"Marigat Bridge",172.0,306.0,"n21",160],
+  [2020,"national","117501",[15],"Endau Bridge",41.0,112.0,"n21",160],
+  [2020,"national","122001",[47],"Ngong Road - Kibera - Kungu Karumba - Langata Road (MISSING LINK NO. 12)",1440.0,2188.0,"n21",145],
+  [2020,"national","125501",[35],"Kericho By-pass",152.0,302.0,"n21",147],
+  [2020,"national","125801",[22],"Thika Bypass/Link Roads",450.0,750.0,"n21",147],
+  [2020,"national","125901",[47],"Eastlands Roads Phase II",478.0,728.0,"n21",147],
+  [2020,"national","133711",[31],"Rumuruti - Sipili -Ndindika",708.0,1383.0,"n21",130],
+  [2020,"national","133818",[17],"Kali- Kikima-Kitundu- Kuthungu-Nduluku/ Kikima Kyambalasi/ Forest-Kikima And Kikima Utangwa Township Roads",240.0,240.0,"n21",141],
+  [2020,"national","133921",[18],"Captain - Ndemi -Wanjohi-Ndunyu Njeru",139.0,139.0,"n21",141],
+  [2020,"national","133929",[11],"Isiolo Town Roads Lot 2",205.0,259.0,"n21",133],
+  [2020,"national","134123",[12],"Kisima - Kibirichia -Kima - Ruiri",1060.0,1340.0,"n21",130],
+  [2020,"national","135401",[2],"Samburu- Kinango",643.0,1397.0,"n21",130],
+  [2020,"national","135411",[15],"Kamuongo – Kandwia – Gai – Kyuso – Tymua",357.0,545.0,"n21",133],
+  [2020,"national","142401",[1],"Mombasa Gate Bridge (Likoni Bridge)",4.0,7.0,"n21",162],
+  [2020,"national","T21-homabaymbitaroad",[43],"Homa Bay-Mbita Road",4008.0,4050.0,"n21",153],
+  [2020,"national","T21-kangemagacharageroad",[21],"Kangema - Gacharage Road",4153.0,4298.0,"n21",153],
+  [2020,"national","T21-marsarbitturbiroad",[10],"Marsarbit- Turbi Road",13305.0,13332.0,"n21",152],
+  [2020,"national","T21-mauatownroads",[12],"Maua Town Roads",374.0,484.0,"n21",150],
+  [2020,"national","T21-mbitacausewaybridge",[43],"Mbita cause way Bridge",1066.0,1067.0,"n21",152],
+  [2020,"national","T21-mukowetownshiproads",[5],"Mukowe Township Roads",311.0,551.0,"n21",150],
+  [2020,"national","T21-mwatatetavetaroad",[6],"Mwatate - Taveta Road",10927.0,11091.0,"n21",153],
+  [2020,"national","T21-nakurucbdroads",[32],"Nakuru CBD Roads",943.0,1113.0,"n21",150],
+  [2020,"national","T21-turbimoyaleroad",[10],"Turbi - Moyale Road",13685.0,13827.0,"n21",152],
+  [2020,"national","T21-wajirbypass",[8],"Wajir Bypass",70.0,115.0,"n21",151],
+  [2021,"national","102603",[1,3],"Dualling of Mombasa - Mariakani Road (Lot 2: Kwa Jomvu - Mariakani)",100.0,100.0,"n21",157],
+  [2021,"national","110101",[6],"Voi - Mwatate -Wundanyi (phase I&II) Road",3016.0,3016.0,"n21",158],
+  [2021,"national","110201",[28,30],"Loruk - Barpelo Road",6464.0,6467.0,"n21",158],
+  [2021,"national","110301",[7],"Modika - Nuno Road (phase II)",1220.0,1227.0,"n21",159],
+  [2021,"national","110501",[12,13],"Chiakariga - Meru Road",4869.0,4969.0,"n22",128],
+  [2021,"national","110701",[18,32],"Oljororok - Ndundori Road",2536.0,2536.0,"n22",126],
+  [2021,"national","111201",[29],"Chepterit - Baraton University - Kimondi Road",1521.0,1521.0,"n21",159],
+  [2021,"national","111801",[41],"Rangala-Siaya-Bondo Road",1754.0,1754.0,"n22",128],
+  [2021,"national","112301",[43,44],"Rodi Kopany -Ndhiwa - Karungu Road",1347.0,1347.0,"n21",159],
+  [2021,"national","112401",[44],"Kehancha-Suna -Masara Road",5783.0,5791.0,"n22",127],
+  [2021,"national","114001",[33],"Narok - Sekenani Road (C12)",1927.0,2027.0,"n22",131],
+  [2021,"national","116001",[26],"Kitale -Endebes -Suam Road",1822.0,2134.0,"n22",128],
+  [2021,"national","116101",[27],"Eldoret Town Bypass Road",5804.0,6603.0,"n21",160],
+  [2021,"national","116601",[22,47],"Nairobi - Thika Highway Improvement Project Lot 1 & 2",28469.0,28519.0,"n22",127],
+  [2021,"national","116801",[17,34],"Emali- Oloitoktok Road",5275.0,5285.0,"n21",160],
+  [2021,"national","117001",[1],"Jn. A109 (Changamwe round about) -Moi International Airport Access Road & Port Reitz Road",5319.0,5324.0,"n22",127],
+  [2021,"national","117401",[30],"Marigat Bridge",306.0,323.0,"n21",160],
+  [2021,"national","117501",[15],"Endau Bridge",112.0,149.0,"n21",160],
+  [2021,"national","122001",[47],"Ngong Road - Kibera - Kungu Karumba - Langata Road (MISSING LINK NO. 12)",2188.0,2213.0,"n21",145],
+  [2021,"national","125501",[35],"Kericho By-pass",302.0,327.0,"n21",147],
+  [2021,"national","125801",[22],"Thika Bypass/Link Roads",750.0,1241.0,"n21",147],
+  [2021,"national","125901",[47],"Eastlands Roads Phase II",728.0,928.0,"n21",147],
+  [2021,"national","133711",[31],"Rumuruti - Sipili -Ndindika",1383.0,1509.0,"n21",130],
+  [2021,"national","133818",[17],"Kali- Kikima-Kitundu- Kuthungu-Nduluku/ Kikima Kyambalasi/ Forest-Kikima And Kikima Utangwa Township Roads",240.0,240.0,"n21",141],
+  [2021,"national","133921",[18],"Captain - Ndemi -Wanjohi-Ndunyu Njeru",139.0,277.0,"n21",141],
+  [2021,"national","133929",[11],"Isiolo Town Roads Lot 2",259.0,259.0,"n21",133],
+  [2021,"national","134123",[12],"Kisima - Kibirichia -Kima - Ruiri",1340.0,1420.0,"n21",130],
+  [2021,"national","135401",[2],"Samburu- Kinango",1397.0,1447.0,"n21",130],
+  [2021,"national","135411",[15],"Kamuongo – Kandwia – Gai – Kyuso – Tymua",545.0,545.0,"n21",133],
+  [2021,"national","142401",[1],"Mombasa Gate Bridge (Likoni Bridge)",7.0,37.0,"n21",162],
+  [2021,"national","152301",[16,47],"Nairobi Expressway",1001.0,5815.0,"n22",132],
+  [2021,"national","156501",[14,16,20,21],"Dualling Thika -Kenol - Marua Lot 1 (Kenol-Sagana Section)",28.0,1410.0,"n22",133],
+  [2021,"national","T21-homabaymbitaroad",[43],"Homa Bay-Mbita Road",4050.0,4050.0,"n21",153],
+  [2021,"national","T21-kangemagacharageroad",[21],"Kangema - Gacharage Road",4298.0,4307.0,"n21",153],
+  [2021,"national","T21-mauatownroads",[12],"Maua Town Roads",484.0,534.0,"n21",150],
+  [2021,"national","T21-mbitacausewaybridge",[43],"Mbita cause way Bridge",1067.0,1067.0,"n21",152],
+  [2021,"national","T21-mukowetownshiproads",[5],"Mukowe Township Roads",551.0,576.0,"n21",150],
+  [2021,"national","T21-nakurucbdroads",[32],"Nakuru CBD Roads",1113.0,1148.0,"n21",150],
+  [2021,"national","T21-othayalevel6hospitalaccessroads",[19],"Othaya Level 6 Hospital Access Roads",50.0,145.0,"n21",151],
+  [2021,"national","T21-othayatownroads",[19],"Othaya Town Roads",55.0,145.0,"n21",151],
+  [2021,"national","T21-wajirbypass",[8],"Wajir Bypass",115.0,150.0,"n21",151],
+  [2022,"national","102602",[1],"Dualling of Mombasa - Mariakani Road (Lot 1: Msa - Kwa Jomvu)",11609.0,11664.0,"n23",143],
+  [2022,"national","102603",[1,3],"Dualling of Mombasa - Mariakani Road (Lot 2: Kwa Jomvu - Mariakani)",100.0,100.0,"n23",143],
+  [2022,"national","110101",[6],"Voi - Mwatate -Wundanyi (phase I&II) Road",3016.0,3057.0,"n23",143],
+  [2022,"national","110201",[28,30],"Loruk - Barpelo Road",6467.0,6487.0,"n23",143],
+  [2022,"national","110301",[7],"Modika - Nuno Road (phase II)",1227.0,1227.0,"n23",143],
+  [2022,"national","110501",[12,13],"Chiakariga - Meru Road",4969.0,4969.0,"n23",143],
+  [2022,"national","110701",[18,32],"Oljororok - Ndundori Road",2536.0,2561.0,"n23",143],
+  [2022,"national","111201",[29],"Chepterit - Baraton University - Kimondi Road",1521.0,1521.0,"n23",144],
+  [2022,"national","111801",[41],"Rangala-Siaya-Bondo Road",1754.0,1776.0,"n23",144],
+  [2022,"national","112301",[43,44],"Rodi Kopany -Ndhiwa - Karungu Road",1347.0,1347.0,"n23",144],
+  [2022,"national","112401",[44],"Kehancha-Suna -Masara Road",5791.0,5821.0,"n23",144],
+  [2022,"national","114001",[33],"Narok - Sekenani Road (C12)",2027.0,2107.0,"n23",144],
+  [2022,"national","114501",[15,17],"Kibwezi - Mutomo -Kitui Road (B7)",18836.0,18927.0,"n23",144],
+  [2022,"national","116001",[26],"Kitale -Endebes -Suam Road",2134.0,3470.0,"n23",145],
+  [2022,"national","116101",[27],"Eldoret Town Bypass Road",6603.0,8794.0,"n23",145],
+  [2022,"national","116601",[22,47],"Nairobi - Thika Highway Improvement Project Lot 1 & 2",28519.0,28519.0,"n23",145],
+  [2022,"national","116801",[17,34],"Emali- Oloitoktok Road",5285.0,5285.0,"n23",145],
+  [2022,"national","117001",[1],"Jn. A109 (Changamwe round about) -Moi International Airport Access Road & Port Reitz Road",5324.0,5324.0,"n23",145],
+  [2022,"national","117101",[10,11],"Isiolo - Merille Road",6318.0,6318.0,"n23",145],
+  [2022,"national","117401",[30],"Marigat Bridge",323.0,382.0,"n23",146],
+  [2022,"national","117501",[15],"Endau Bridge",149.0,194.0,"n23",146],
+  [2022,"national","122001",[47],"Ngong Road - Kibera - Kungu Karumba - Langata Road (MISSING LINK NO. 12)",2213.0,2218.0,"n23",117],
+  [2022,"national","125501",[35],"Kericho By-pass",327.0,337.0,"n23",119],
+  [2022,"national","125801",[22],"Thika Bypass/Link Roads",1241.0,1511.0,"n23",119],
+  [2022,"national","125901",[47],"Eastlands Roads Phase II",928.0,958.0,"n23",119],
+  [2022,"national","126201",[47],"Nairobi Eastern Interchanges (LANDHIES -JOGOO ROAD CORRIDOR)",5.0,30.0,"n23",119],
+  [2022,"national","133711",[31],"Rumuruti - Sipili -Ndindika",1509.0,1549.0,"n23",125],
+  [2022,"national","133818",[17],"Kali- Kikima-Kitundu- Kuthungu-Nduluku/ Kikima Kyambalasi/ Forest-Kikima And Kikima Utangwa Township Roads",240.0,240.0,"n23",135],
+  [2022,"national","133921",[18],"Captain - Ndemi -Wanjohi-Ndunyu Njeru",277.0,277.0,"n23",135],
+  [2022,"national","133929",[11],"Isiolo Town Roads Lot 2",259.0,259.0,"n23",128],
+  [2022,"national","134123",[12],"Kisima - Kibirichia -Kima - Ruiri",1420.0,1445.0,"n23",126],
+  [2022,"national","135401",[2],"Samburu- Kinango",1447.0,1485.0,"n23",125],
+  [2022,"national","135411",[15],"Kamuongo – Kandwia – Gai – Kyuso – Tymua",545.0,580.0,"n23",128],
+  [2022,"national","142401",[1],"Mombasa Gate Bridge (Likoni Bridge)",37.0,938.0,"n23",150],
+  [2022,"national","152301",[16,47],"Nairobi Expressway",5815.0,5930.0,"n23",150],
+  [2022,"national","156501",[14,16,20,21],"Dualling Thika -Kenol - Marua Lot 1 (Kenol-Sagana Section)",1410.0,6469.0,"n23",150],
+  [2022,"national","156601",[19,20],"Dualling Thika -Kenol - Marua Lot 2 (Sagana - Marua Section Section)",1982.0,5007.0,"n23",150],
+  [2022,"national","159101",[5,7],"Upgrade of Lamu-Ijara-Garissa Road (A10) to All Weather Standard",1796.0,6896.0,"n23",150],
+  [2023,"national","102602",[1],"Dualling of Mombasa - Mariakani Road (Lot 1: Msa - Kwa Jomvu)",7200.0,7823.0,"n24",127],
+  [2023,"national","110101",[6],"Voi - Mwatate -Wundanyi (phase I&II) Road",3057.0,3057.0,"n24",127],
+  [2023,"national","110201",[28,30],"Loruk - Barpelo Road",6487.0,6488.0,"n24",128],
+  [2023,"national","110301",[7],"Modika - Nuno Road (phase II)",1071.0,1071.0,"n24",128],
+  [2023,"national","110501",[12,13],"Chiakariga - Meru Road",4969.0,5019.0,"n24",128],
+  [2023,"national","110701",[18,32],"Oljororok - Ndundori Road",2346.0,2346.0,"n24",128],
+  [2023,"national","111201",[29],"Chepterit - Baraton University - Kimondi Road",1388.0,1389.0,"n24",128],
+  [2023,"national","111801",[41],"Rangala-Siaya-Bondo Road",1652.0,1652.0,"n24",128],
+  [2023,"national","112301",[43,44],"Rodi Kopany -Ndhiwa - Karungu Road",1337.0,1337.0,"n24",128],
+  [2023,"national","112401",[44],"Kehancha-Suna -Masara Road",5671.0,5677.0,"n24",128],
+  [2023,"national","114001",[33],"Narok - Sekenani Road (C12)",2081.0,2131.0,"n24",129],
+  [2023,"national","116001",[26],"Kitale -Endebes -Suam Road",3470.0,4214.0,"n24",130],
+  [2023,"national","116101",[27],"Eldoret Town Bypass Road",8794.0,9355.0,"n24",130],
+  [2023,"national","116801",[17,34],"Emali- Oloitoktok Road",5111.0,5111.0,"n24",130],
+  [2023,"national","117001",[1],"Jn. A109 (Changamwe round about) -Moi International Airport Access Road & Port Reitz Road",5324.0,5324.0,"n24",130],
+  [2023,"national","117101",[10,11],"Isiolo - Merille Road",6318.0,6318.0,"n24",130],
+  [2023,"national","117401",[30],"Marigat Bridge",382.0,536.0,"n24",130],
+  [2023,"national","117501",[15],"Endau Bridge",194.0,360.0,"n24",130],
+  [2023,"national","122001",[47],"Ngong Road - Kibera - Kungu Karumba - Langata Road (MISSING LINK NO. 12)",2072.0,2079.0,"n24",111],
+  [2023,"national","125501",[35],"Kericho By-pass",324.0,347.0,"n24",113],
+  [2023,"national","125801",[22],"Thika Bypass/Link Roads",1987.0,2077.0,"n24",113],
+  [2023,"national","125901",[47],"Eastlands Roads Phase II",958.0,965.0,"n24",113],
+  [2023,"national","126201",[47],"Nairobi Eastern Interchanges (LANDHIES -JOGOO ROAD CORRIDOR)",30.0,40.0,"n24",113],
+  [2023,"national","133711",[31],"Rumuruti - Sipili -Ndindika",1422.0,1498.0,"n24",137],
+  [2023,"national","133818",[17],"Kali- Kikima-Kitundu- Kuthungu-Nduluku/ Kikima Kyambalasi/ Forest-Kikima And Kikima Utangwa Township Roads",79.0,139.0,"n24",152],
+  [2023,"national","133921",[18],"Captain - Ndemi -Wanjohi-Ndunyu Njeru",387.0,549.0,"n24",152],
+  [2023,"national","133929",[11],"Isiolo Town Roads Lot 2",269.0,305.0,"n24",140],
+  [2023,"national","134123",[12],"Kisima - Kibirichia -Kima - Ruiri",1444.0,1477.0,"n24",137],
+  [2023,"national","135401",[2],"Samburu- Kinango",1374.0,1439.0,"n24",137],
+  [2023,"national","135411",[15],"Kamuongo – Kandwia – Gai – Kyuso – Tymua",1095.0,1185.0,"n24",140],
+  [2023,"national","156501",[14,16,20,21],"Dualling Thika -Kenol - Marua Lot 1 (Kenol-Sagana Section)",6080.0,8865.0,"n24",134],
+  [2023,"national","156601",[19,20],"Dualling Thika -Kenol - Marua Lot 2 (Sagana - Marua Section Section)",325.0,3085.0,"n24",134],
+  [2023,"national","159101",[5,7],"Upgrade of Lamu-Ijara-Garissa Road (A10) to All Weather Standard",6896.0,9798.0,"n24",135],
+  [2024,"national","102602",[1],"Dualling of Mombasa - Mariakani Road (Lot 1: Msa - Kwa Jomvu)",15042.0,15715.0,"n25",112],
+  [2024,"national","102603",[1,3],"Dualling of Mombasa - Mariakani Road (Lot 2: Kwa Jomvu - Mariakani)",2909.0,3263.0,"n25",112],
+  [2024,"national","110101",[6],"Voi - Mwatate -Wundanyi (phase I&II) Road",3057.0,3060.0,"n25",112],
+  [2024,"national","110201",[28,30],"Loruk - Barpelo Road",6488.0,6515.0,"n25",112],
+  [2024,"national","110301",[7],"Modika - Nuno Road (phase II)",1189.0,1189.0,"n25",112],
+  [2024,"national","110501",[12,13],"Chiakariga - Meru Road",5019.0,5148.0,"n25",112],
+  [2024,"national","110701",[18,32],"Oljororok - Ndundori Road",2561.0,2561.0,"n25",112],
+  [2024,"national","111201",[29],"Chepterit - Baraton University - Kimondi Road",1521.0,1521.0,"n25",112],
+  [2024,"national","111801",[41],"Rangala-Siaya-Bondo Road",1776.0,1776.0,"n25",112],
+  [2024,"national","112301",[43,44],"Rodi Kopany -Ndhiwa - Karungu Road",1347.0,1347.0,"n25",112],
+  [2024,"national","112401",[44],"Kehancha-Suna -Masara Road",5791.0,5791.0,"n25",112],
+  [2024,"national","114001",[33],"Narok - Sekenani Road (C12)",2132.0,2132.0,"n25",113],
+  [2024,"national","114501",[15,17],"Kibwezi - Mutomo -Kitui Road (B7)",19049.0,19141.0,"n25",113],
+  [2024,"national","116001",[26],"Kitale -Endebes -Suam Road",4214.0,5452.0,"n25",114],
+  [2024,"national","116101",[27],"Eldoret Town Bypass Road",9355.0,10117.0,"n25",114],
+  [2024,"national","116601",[22,47],"Nairobi - Thika Highway Improvement Project Lot 1 & 2",28562.0,33974.0,"n25",114],
+  [2024,"national","116801",[17,34],"Emali- Oloitoktok Road",5648.0,5648.0,"n25",114],
+  [2024,"national","117001",[1],"Jn. A109 (Changamwe round about) -Moi International Airport Access Road & Port Reitz Road",5324.0,5324.0,"n25",114],
+  [2024,"national","117101",[10,11],"Isiolo - Merille Road",6318.0,6550.0,"n25",114],
+  [2024,"national","117401",[30],"Marigat Bridge",536.0,536.0,"n25",114],
+  [2024,"national","117501",[15],"Endau Bridge",360.0,360.0,"n25",114],
+  [2024,"national","122001",[47],"Ngong Road - Kibera - Kungu Karumba - Langata Road (MISSING LINK NO. 12)",2089.0,2089.0,"n25",142],
+  [2024,"national","125501",[35],"Kericho By-pass",347.0,375.0,"n25",143],
+  [2024,"national","125801",[22],"Thika Bypass/Link Roads",1628.0,2237.0,"n25",143],
+  [2024,"national","125901",[47],"Eastlands Roads Phase II",965.0,985.0,"n25",143],
+  [2024,"national","126201",[47],"Nairobi Eastern Interchanges (LANDHIES -JOGOO ROAD CORRIDOR)",40.0,5.0,"n25",143],
+  [2024,"national","133711",[31],"Rumuruti - Sipili -Ndindika",1449.0,1531.0,"n25",120],
+  [2024,"national","133818",[17],"Kali- Kikima-Kitundu- Kuthungu-Nduluku/ Kikima Kyambalasi/ Forest-Kikima And Kikima Utangwa Township Roads",170.0,177.0,"n25",136],
+  [2024,"national","133921",[18],"Captain - Ndemi -Wanjohi-Ndunyu Njeru",583.0,589.0,"n25",136],
+  [2024,"national","133929",[11],"Isiolo Town Roads Lot 2",259.0,326.0,"n25",124],
+  [2024,"national","134123",[12],"Kisima - Kibirichia -Kima - Ruiri",45.0,85.0,"n25",121],
+  [2024,"national","135401",[2],"Samburu- Kinango",1455.0,1473.0,"n25",121],
+  [2024,"national","135411",[15],"Kamuongo – Kandwia – Gai – Kyuso – Tymua",580.0,1222.0,"n25",124],
+  [2024,"national","136806",[9],"Elwak - Rhamu",0.0,6.0,"n25",119],
+  [2024,"national","142401",[1],"Mombasa Gate Bridge (Likoni Bridge)",939.0,949.0,"n25",118],
+  [2024,"national","152301",[16,47],"Nairobi Expressway",4350.0,8020.0,"n25",119],
+  [2024,"national","156501",[14,16,20,21],"Dualling Thika -Kenol - Marua Lot 1 (Kenol-Sagana Section)",7932.0,11300.0,"n25",118],
+  [2024,"national","156601",[19,20],"Dualling Thika -Kenol - Marua Lot 2 (Sagana - Marua Section Section)",6377.0,7181.0,"n25",118],
+  [2024,"national","159101",[5,7],"Upgrade of Lamu-Ijara-Garissa Road (A10) to All Weather Standard",9798.0,10927.0,"n25",119],
+  [2025,"county","CoB-1-completionofconstructionofjomvualdinaroadtocabropavingblocksstandardjo",[1],"Completion of construction of Jomvu Aldina Road to Cabro paving blocks standard, Jomvu Ward, Jomvu Sub-County",null,4.97497,"c25",378],
+  [2025,"county","CoB-10-upgradingofmoyaletownroadstobitumenstandard",[10],"Upgrading of Moyale Town Roads to Bitumen Standard",null,65.0,"c25",341],
+  [2025,"county","CoB-13-upgradingofkambandicheerarugutiroadtobitumenstandard",[13],"Upgrading of Kambandi-Cheera-Ruguti Road to Bitumen Standard",null,30.717612,"c25",513],
+  [2025,"county","CoB-13-upgradingofkarandinikithioroniroadstobitumenstandard",[13],"Upgrading of Karandini-Kithioroni Roads to Bitumen Standard",null,95.98174,"c25",513],
+  [2025,"county","CoB-13-upgradingofkatharakamukuiroadtobitumenstandarddesignandbuild",[13],"Upgrading of Katharaka-Mukui Road to Bitumen Standard (Design and Build)",null,47.676232,"c25",513],
+  [2025,"county","CoB-14-upgradingtobitumenstandardsofgikuurinthagaiyaroad",[14],"Upgrading To Bitumen Standards of GikuuriNthagaiya Road",null,15.13452,"c25",126],
+  [2025,"county","CoB-17-kwakavesadriftculvertheavygradingandmurraminganddrainageworksfromngiin",[17],"Kwa Kavesa drift &Culvert, heavy grading and murraming and drainage works from Ngiini- Kalanzoni - Yaitha and rehabilitation and construction of gabions at Kwa Malonga - Mulumini road",null,7.383212,"c25",319],
+  [2025,"county","CoB-17-muisyongomeniriverdrift",[17],"Muisyo-Ngomeni river drift",null,8.811658,"c25",319],
+  [2025,"county","CoB-17-roadupgradingcabropavingaccessroadsinwotetownshipathousandpalmskwanguk",[17],"Road upgrading - Cabro paving access roads in Wote Township -A thousand palms - kwa nguku - Equity road, Kapeo - Cooperative Bank parking lot, Mumu Super market Ngooni soda depot Kasanga butchery road",null,9.1002,"c25",319],
+  [2025,"county","CoB-18-constructionofgachuhabridge",[18],"Construction of Gachuha Bridge",null,14.534568,"c25",451],
+  [2025,"county","CoB-25-upgradingofmaralallawcourtsroundabouttheroad",[25],"UPGRADING OF MARALAL LAW COURTS ROUND ABOUT THE ROAD",null,10.736499,"c25",473],
+  [2025,"county","CoB-26-proposedconstructionofaboxculvertatnakhosiinkinyoroward",[26],"Proposed construction of a box culvert at Nakhosi in Kinyoro Ward",null,12.3014,"c25",523],
+  [2025,"county","CoB-27-constructionofziwamachinecheplelaibeibridgeinziwaward",[27],"Construction of Ziwa Machine - Cheplelaibei Bridge in Ziwa Ward",null,12.0,"c25",545],
+  [2025,"county","CoB-29-constructionofncckabiyetroad",[29],"Construction of NCC Kabiyet Road",null,4.755926,"c25",421],
+  [2025,"county","CoB-33-upgradingofcountyroadstobitumenstandardsmasaantarejunctionololulungace",[33],"Upgrading of County roads to bitumen standards, Masaantare junction-Ololulunga centre",null,73.538606,"c25",430],
+  [2025,"county","CoB-33-upgradingofcountyroadstobitumenstandardsnairagieenkare",[33],"Upgrading of County roads to bitumen standards, Nairagie Enkare",null,76.32046,"c25",430],
+  [2025,"county","CoB-33-upgradingofcountyroadstobitumenstandardsnaroktownship",[33],"Upgrading of County roads to bitumen standards · Narok township",null,66.599357,"c25",430],
+  [2025,"county","CoB-34-proposedconstructionofkimanaculvert",[34],"Proposed Construction of Kimana Culvert",null,15.250021,"c25",171],
+  [2025,"county","CoB-34-proposedentonetmisigiyiroadmurramingculvertandotherworks",[34],"Proposed, Entonet, Misigiyi road, murraming culvert and other Works",null,20.876578,"c25",171],
+  [2025,"county","CoB-35-rehabilitationandconstructionofdrainagestructuresandtarmackingofminorr",[35],"Rehabilitation and construction of drainage structures and tarmacking of minor roads at Londiani town",null,6.113079,"c25",191],
+  [2025,"county","CoB-38-constructionofmutavejepsesibridge",[38],"Construction of Mutave – Jepsesi Bridge",null,13.158344,"c25",556],
+  [2025,"county","CoB-39-upgradingofruralroadsmiskhubragidierroad",[39],"Upgrading of Rural Roads - (Miskhu Bragidier Road)",null,377.196376,"c25",93],
+  [2025,"county","CoB-40-upgradingtobitumenstandardsbukirijunctiontahumbaroad",[40],"Upgrading to bitumen standards, Bukiri junction – Tahumba Road",null,329.998274,"c25",104],
+  [2025,"county","CoB-44-constructionandcompletionofsareboxculvertaccessroadfloccaled",[44],"Construction and Completion of Sare Box Culvert &Access Road-Flocca Led",null,14.997988,"c25",366],
+  [2025,"county","CoB-44-constructioncompletionofkenyaboniboxculvertandaccessroadfflocaled",[44],"Construction & Completion of Kenyaboni Box Culvert and Access Road -FFLoCA Led",null,14.995009,"c25",366],
+  [2025,"county","CoB-44-upgradingtobitumenstandardofc727junctionkanyimachjunctionchamgiwaduroa",[44],"Upgrading to Bitumen Standard of C727 Junction-Kanyimach Junction-Chamgi Wadu Road",null,351.179324,"c25",366],
+  [2025,"county","CoB-7-proposedupgradingtothebitumenstandardofbullamadinaburburisroad",[7],"Proposed upgrading to the bitumen standard of Bulla Madina-Burburis road",null,9.306017,"c25",137],
+  [2025,"county","CoB-9-proposedconstructionoflibehiyaodharoadinmanderaeastsubcounty",[9],"Proposed Construction of Libehiya-Odha Road in Mandera East Sub-County",null,20.0,"c25",331],
+  [2025,"national","102602",[1],"Dualling of Mombasa - Mariakani Road (Lot 1: Msa - Kwa Jomvu)",15715.0,17174.0,"n26",140],
+  [2025,"national","102603",[1,3],"Dualling of Mombasa - Mariakani Road (Lot 2: Kwa Jomvu - Mariakani)",3263.0,6289.0,"n26",140],
+  [2025,"national","110101",[6],"Voi - Mwatate -Wundanyi (phase I&II) Road",3060.0,3060.0,"n26",140],
+  [2025,"national","110201",[28,30],"Loruk - Barpelo Road",6515.0,6570.0,"n26",140],
+  [2025,"national","110301",[7],"Modika - Nuno Road (phase II)",1189.0,1197.0,"n26",140],
+  [2025,"national","110501",[12,13],"Chiakariga - Meru Road",5148.0,5302.0,"n26",140],
+  [2025,"national","110701",[18,32],"Oljororok - Ndundori Road",2561.0,2571.0,"n26",140],
+  [2025,"national","111201",[29],"Chepterit - Baraton University - Kimondi Road",1521.0,1571.0,"n26",140],
+  [2025,"national","111801",[41],"Rangala-Siaya-Bondo Road",1776.0,1850.0,"n26",140],
+  [2025,"national","112301",[43,44],"Rodi Kopany -Ndhiwa - Karungu Road",1347.0,1349.0,"n26",140],
+  [2025,"national","112401",[44],"Kehancha-Suna -Masara Road",5791.0,5797.0,"n26",140],
+  [2025,"national","114001",[33],"Narok - Sekenani Road (C12)",2132.0,2207.0,"n26",140],
+  [2025,"national","114501",[15,17],"Kibwezi - Mutomo -Kitui Road (B7)",19141.0,21752.0,"n26",141],
+  [2025,"national","116001",[26],"Kitale -Endebes -Suam Road",5452.0,6936.0,"n26",141],
+  [2025,"national","116101",[27],"Eldoret Town Bypass Road",10117.0,10117.0,"n26",141],
+  [2025,"national","116601",[22,47],"Nairobi - Thika Highway Improvement Project Lot 1 & 2",33974.0,34148.0,"n26",141],
+  [2025,"national","116801",[17,34],"Emali- Oloitoktok Road",5648.0,5648.0,"n26",141],
+  [2025,"national","117001",[1],"Jn. A109 (Changamwe round about) -Moi International Airport Access Road & Port Reitz Road",5324.0,5838.0,"n26",142],
+  [2025,"national","117101",[10,11],"Isiolo - Merille Road",6550.0,6550.0,"n26",142],
+  [2025,"national","117401",[30],"Marigat Bridge",536.0,542.0,"n26",142],
+  [2025,"national","117501",[15],"Endau Bridge",360.0,402.0,"n26",142],
+  [2025,"national","122001",[47],"Ngong Road - Kibera - Kungu Karumba - Langata Road (MISSING LINK NO. 12)",2079.0,2089.0,"n26",147],
+  [2025,"national","125501",[35],"Kericho By-pass",375.0,444.0,"n26",147],
+  [2025,"national","125801",[22],"Thika Bypass/Link Roads",2237.0,2237.0,"n26",147],
+  [2025,"national","125901",[47],"Eastlands Roads Phase II",985.0,1278.0,"n26",147],
+  [2025,"national","126201",[47],"Nairobi Eastern Interchanges (LANDHIES -JOGOO ROAD CORRIDOR)",5.0,5.0,"n26",147],
+  [2025,"national","133711",[31],"Rumuruti - Sipili -Ndindika",1531.0,1796.0,"n26",115],
+  [2025,"national","133818",[17],"Kali- Kikima-Kitundu- Kuthungu-Nduluku/ Kikima Kyambalasi/ Forest-Kikima And Kikima Utangwa Township Roads",177.0,1196.0,"n26",131],
+  [2025,"national","133921",[18],"Captain - Ndemi -Wanjohi-Ndunyu Njeru",589.0,1076.0,"n26",131],
+  [2025,"national","133929",[11],"Isiolo Town Roads Lot 2",326.0,326.0,"n26",120],
+  [2025,"national","134123",[12],"Kisima - Kibirichia -Kima - Ruiri",85.0,1709.0,"n26",115],
+  [2025,"national","135401",[2],"Samburu- Kinango",1473.0,1598.0,"n26",115],
+  [2025,"national","135411",[15],"Kamuongo – Kandwia – Gai – Kyuso – Tymua",1222.0,1241.0,"n26",120],
+  [2025,"national","136806",[9],"Elwak - Rhamu",6.0,41.0,"n26",145],
+  [2025,"national","142401",[1],"Mombasa Gate Bridge (Likoni Bridge)",938.0,1032.0,"n26",145],
+  [2025,"national","152301",[16,47],"Nairobi Expressway",8020.0,8377.0,"n26",145],
+  [2025,"national","156501",[14,16,20,21],"Dualling Thika -Kenol - Marua Lot 1 (Kenol-Sagana Section)",11300.0,14435.0,"n26",145],
+  [2025,"national","156601",[19,20],"Dualling Thika -Kenol - Marua Lot 2 (Sagana - Marua Section Section)",7181.0,7793.0,"n26",145],
+  [2025,"national","159101",[5,7],"Upgrade of Lamu-Ijara-Garissa Road (A10) to All Weather Standard",10927.0,11166.0,"n26",145],
+  [2026,"national","102602",[1],"Dualling of Mombasa - Mariakani Road (Lot 1: Msa - Kwa Jomvu)",17174.0,18573.0,"n26",140],
+  [2026,"national","102603",[1,3],"Dualling of Mombasa - Mariakani Road (Lot 2: Kwa Jomvu - Mariakani)",6289.0,7032.0,"n26",140],
+  [2026,"national","110101",[6],"Voi - Mwatate -Wundanyi (phase I&II) Road",3060.0,3060.0,"n26",140],
+  [2026,"national","110201",[28,30],"Loruk - Barpelo Road",6570.0,6570.0,"n26",140],
+  [2026,"national","110301",[7],"Modika - Nuno Road (phase II)",1197.0,1197.0,"n26",140],
+  [2026,"national","110501",[12,13],"Chiakariga - Meru Road",5302.0,5408.0,"n26",140],
+  [2026,"national","110701",[18,32],"Oljororok - Ndundori Road",2571.0,2571.0,"n26",140],
+  [2026,"national","111201",[29],"Chepterit - Baraton University - Kimondi Road",1571.0,1639.0,"n26",140],
+  [2026,"national","111801",[41],"Rangala-Siaya-Bondo Road",1850.0,1850.0,"n26",140],
+  [2026,"national","112301",[43,44],"Rodi Kopany -Ndhiwa - Karungu Road",1349.0,1349.0,"n26",140],
+  [2026,"national","112401",[44],"Kehancha-Suna -Masara Road",5797.0,5797.0,"n26",140],
+  [2026,"national","114001",[33],"Narok - Sekenani Road (C12)",2207.0,2226.0,"n26",140],
+  [2026,"national","114501",[15,17],"Kibwezi - Mutomo -Kitui Road (B7)",21752.0,23181.0,"n26",141],
+  [2026,"national","116001",[26],"Kitale -Endebes -Suam Road",6936.0,7350.0,"n26",141],
+  [2026,"national","116101",[27],"Eldoret Town Bypass Road",10117.0,10499.0,"n26",141],
+  [2026,"national","116601",[22,47],"Nairobi - Thika Highway Improvement Project Lot 1 & 2",34148.0,34148.0,"n26",141],
+  [2026,"national","116801",[17,34],"Emali- Oloitoktok Road",5648.0,5750.0,"n26",141],
+  [2026,"national","117001",[1],"Jn. A109 (Changamwe round about) -Moi International Airport Access Road & Port Reitz Road",5838.0,5841.0,"n26",142],
+  [2026,"national","117101",[10,11],"Isiolo - Merille Road",6550.0,6550.0,"n26",142],
+  [2026,"national","117401",[30],"Marigat Bridge",542.0,559.0,"n26",142],
+  [2026,"national","117501",[15],"Endau Bridge",402.0,444.0,"n26",142],
+  [2026,"national","122001",[47],"Ngong Road - Kibera - Kungu Karumba - Langata Road (MISSING LINK NO. 12)",2089.0,2089.0,"n26",147],
+  [2026,"national","125501",[35],"Kericho By-pass",444.0,444.0,"n26",147],
+  [2026,"national","125801",[22],"Thika Bypass/Link Roads",2237.0,2237.0,"n26",147],
+  [2026,"national","125901",[47],"Eastlands Roads Phase II",1278.0,1378.0,"n26",147],
+  [2026,"national","126201",[47],"Nairobi Eastern Interchanges (LANDHIES -JOGOO ROAD CORRIDOR)",5.0,43.0,"n26",147],
+  [2026,"national","133711",[31],"Rumuruti - Sipili -Ndindika",1796.0,2071.0,"n26",115],
+  [2026,"national","133818",[17],"Kali- Kikima-Kitundu- Kuthungu-Nduluku/ Kikima Kyambalasi/ Forest-Kikima And Kikima Utangwa Township Roads",1196.0,2391.0,"n26",131],
+  [2026,"national","133921",[18],"Captain - Ndemi -Wanjohi-Ndunyu Njeru",1076.0,1793.0,"n26",131],
+  [2026,"national","133929",[11],"Isiolo Town Roads Lot 2",326.0,326.0,"n26",120],
+  [2026,"national","134123",[12],"Kisima - Kibirichia -Kima - Ruiri",1709.0,1776.0,"n26",115],
+  [2026,"national","135401",[2],"Samburu- Kinango",1598.0,1639.0,"n26",115],
+  [2026,"national","135411",[15],"Kamuongo – Kandwia – Gai – Kyuso – Tymua",1241.0,1292.0,"n26",120],
+  [2026,"national","136806",[9],"Elwak - Rhamu",41.0,1601.0,"n26",145],
+  [2026,"national","142401",[1],"Mombasa Gate Bridge (Likoni Bridge)",1032.0,1033.0,"n26",145],
+  [2026,"national","152301",[16,47],"Nairobi Expressway",8377.0,8456.0,"n26",145],
+  [2026,"national","156501",[14,16,20,21],"Dualling Thika -Kenol - Marua Lot 1 (Kenol-Sagana Section)",14435.0,15051.0,"n26",145],
+  [2026,"national","156601",[19,20],"Dualling Thika -Kenol - Marua Lot 2 (Sagana - Marua Section Section)",7793.0,9487.0,"n26",145],
+  [2026,"national","159101",[5,7],"Upgrade of Lamu-Ijara-Garissa Road (A10) to All Weather Standard",11166.0,13017.0,"n26",145]
+].map(([year,level,id,codes,label,opening,closing,source,page]) => ({year,level,id,codes,label,opening,closing,source,page}));
+const traceYears = Array.from({length:15}, (_, i) => 2012+i);
+const traceFormat = amount => amount == null ? "—" : fmt(amount, 2);
+const traceFY = end => (end-1)+"/"+String(end).slice(-2);
+const traceLink = (source, page) => traceSources[source]+"#page="+page;
+const traceAmount = record => record.closing-(record.opening ?? 0);
+const traceSum = records => records.reduce((total, record) => total+traceAmount(record), 0);
+
+function tracingRegions() {
+  if (investment.grouping === "province") {
+    return Object.fromEntries(Object.entries(investmentRegions("province")).map(([name, districts]) =>
+      [name, districts.flatMap(district => district.counties)]));
+  }
+  return {...blocs, Nairobi:[47]};
+}
+function containsProject(codes, record) {
+  return record.codes.length > 0 && record.codes.every(code => codes.includes(code));
+}
+function spendingByRegion(year, regions) {
+  const records = traceRecords.filter(row => row.year === year);
+  return Object.entries(regions).map(([region, codes]) => {
+    const matches = records.filter(row => containsProject(codes, row));
+    const national = matches.filter(row => row.level === "national");
+    const county = matches.filter(row => row.level === "county");
+    return [region, national.length ? traceSum(national) : null, county.length ? traceSum(county) : null,
+      national.length, county.length];
+  });
+}
+function traceCoverage(year, regions) {
+  const records = traceRecords.filter(row => row.year === year && row.level === "national");
+  const located = records.filter(row => Object.values(regions).some(codes => containsProject(codes,row)));
+  const vote = traceVotes.find(row => row[0] === year);
+  const matched = traceSum(records), assigned = traceSum(located);
+  return {year, vote, assigned, located:located.length, records:records.length, multi:matched-assigned,
+    other:vote ? vote[1]-matched : null, unassigned:vote ? vote[1]-assigned : null,
+    percent:vote ? assigned/vote[1]*100 : null};
+}
+function traceTableRow(values, headerColumn=0) {
+  const row = document.createElement("tr");
+  values.forEach((value, i) => {
+    const cell = document.createElement(i === headerColumn ? "th" : "td");
+    if (i === headerColumn) cell.scope = "row";
+    cell.append(value);
+    row.append(cell);
+  });
+  return row;
+}
+function traceCitation(source, page, label) {
+  const link = textEl("a",label);
+  link.href = traceLink(source,page);
+  return link;
+}
+function traceCounties(record) {
+  return record.codes.map(code => byCode.get(String(code).padStart(3,"0")).county).join(", ") || "Several regions, no cost split";
+}
+function renderTracing() {
+  const year = investment.fy;
+  const regions = tracingRegions();
+  const bloc = investment.grouping === "bloc";
+  const comparisons = {...regions};
+  if (bloc) comparisons[outsideMountains] = rows.map(row => Number(row.county_code)).filter(code => !blocs[mountName].includes(code));
+  const records = traceRecords.filter(row => row.year === year);
+  const coverage = traceYears.map(y => traceCoverage(y,regions));
+  const current = coverage.find(row => row.year === year);
+  $("trace-year").value = String(year);
+  $("trace-groups").value = investment.grouping;
+  const prefix = "FY "+traceFY(year)+" · ";
+  $("trace-headline").textContent = current.vote
+    ? prefix+"KSh "+fmt(current.assigned/1000,2)+"bn of KSh "+fmt(current.vote[1]/1000,2)+"bn in "+(year<2017?"national Road Transport programme capital spending":"national Roads/Infrastructure development spending")+" can be assigned to regions ("+fmt(current.percent,1)+"%). KSh "+fmt(current.unassigned/1000,2)+"bn still needs a regional allocation."+(current.records?"":" No project-level national observation has been verified for this year.")
+    : prefix+"A matching national development vote has yet to be verified for this ledger. "+(records.length ? "The evidence below identifies "+records.length+" expenditure "+(records.length===1?"record.":"records.") : "Regional expenditure is unknown for this year.");
+  $("trace-regions").replaceChildren(...spendingByRegion(year,comparisons).map(([name,n,c,nn,nc]) =>
+    traceTableRow([name,traceFormat(n),traceFormat(c),String(nn),String(nc)])));
+  $("trace-region-note").textContent = bloc
+    ? "Economic blocs overlap. A project wholly inside two blocs appears in both. The rest-of-Kenya row counts projects wholly outside the ten Mt. Kenya counties once. Switch to former provinces for mutually exclusive regions."
+    : "Each county belongs to one former province. A project spanning two provinces enters the national total under projects without a regional split.";
+  $("trace-coverage").replaceChildren(...coverage.map(r => {
+    const voteLink = r.vote ? traceCitation(r.vote[2],r.vote[3],traceFormat(r.vote[1])) : "—";
+    return traceTableRow([traceFY(r.year),r.year<2017?"Road Transport programme":"Roads / Infrastructure vote",voteLink,traceFormat(r.assigned),
+      r.records ? traceFormat(r.multi) : "—",traceFormat(r.other),traceFormat(r.unassigned),
+      r.percent == null ? "—" : fmt(r.percent,1)+"%"]);
+  }));
+  const yearsWithVote = coverage.filter(r => r.year >= 2017 && r.vote), total = yearsWithVote.reduce((sum,r) => sum+r.vote[1],0);
+  const assigned = yearsWithVote.reduce((sum,r) => sum+r.assigned,0);
+  $("trace-total").textContent = "Across FY "+traceFY(yearsWithVote[0].year)+"–"+traceFY(yearsWithVote.at(-1).year)+", the verified national votes total KSh "+fmt(total/1000,2)+"bn at the prices of those years. The records assign KSh "+fmt(assigned/1000,2)+"bn ("+fmt(assigned/total*100,1)+"%) to regions, leaving KSh "+fmt((total-assigned)/1000,2)+"bn unassigned in this view. FY 2011/12–2015/16 uses the Road Transport programme’s capital expenditure. The five programme totals are shown individually above.";
+  const early = coverage.filter(r => r.year <= 2016);
+  const earlyTotal = early.reduce((sum,r) => sum+r.vote[1],0);
+  const earlyAssigned = early.reduce((sum,r) => sum+r.assigned,0);
+  $("trace-total").append(" Of the KSh "+fmt(earlyTotal/1000,2)+"bn recorded for that programme, KSh "+fmt(earlyAssigned/1000,2)+"bn is assigned to regions and KSh "+fmt((earlyTotal-earlyAssigned)/1000,2)+"bn remains unassigned.");
+  const countyRecords = records.filter(row => row.level === "county");
+  $("trace-county-total").textContent = countyRecords.length
+    ? "Across Kenya, "+countyRecords.length+" county expenditure lines document KSh "+fmt(traceSum(countyRecords)/1000,3)+"bn in FY "+traceFY(year)+". The full county road-development total is unknown, so the outstanding county balance cannot be calculated."
+    : "This edition has no verified county road expenditure lines for FY "+traceFY(year)+". The county total and its outstanding balance are unknown.";
+  $("trace-record-count").textContent = "Inspect "+records.length+" source "+(records.length===1?"record":"records")+" for FY "+traceFY(year);
+  $("trace-records").replaceChildren(...records.map(r => traceTableRow([
+    r.level==="county"?"County":"National", r.label, traceCounties(r), traceFormat(r.opening),traceFormat(r.closing),
+    traceFormat(traceAmount(r)),traceCitation(r.source,r.page,"PDF p. "+r.page)],1)));
+  $("trace-regions-csv").onclick = () => downloadCSV("Kenya_Regional_Road_Expenditure_2012-2026.csv",
+    ["fiscal_year","geography","region","national_ksh_m","county_ksh_m","national_record_count","county_record_count"],
+    traceYears.flatMap(y => spendingByRegion(y,comparisons).map(row => [traceFY(y),investment.grouping,...row])));
+  $("trace-coverage-csv").onclick = () => downloadCSV("Kenya_National_Road_Expenditure_Coverage_2012-2026.csv",
+    ["fiscal_year","geography","national_account","actual_national_ksh_m","assigned_ksh_m","known_without_regional_split_ksh_m",
+      "outside_selected_records_ksh_m","unassigned_ksh_m","assigned_percent","vote_source"],
+    coverage.map(r => [traceFY(r.year),investment.grouping,r.year<2017?"Road Transport programme capital":"Roads / Infrastructure development vote",r.vote?.[1],r.assigned,
+      r.records?r.multi:null,r.other,r.unassigned,r.percent,r.vote?traceLink(r.vote[2],r.vote[3]):null]));
+  $("trace-ledger-csv").onclick = () => downloadCSV("Kenya_Road_Expenditure_Source_Records_2012-2026.csv",
+    ["fiscal_year","reporting_level","record_id","description","counties","county_codes","basis","opening_ksh_m",
+      "closing_or_annual_ksh_m","amount_for_year_ksh_m","source"],
+    traceRecords.map(r => [traceFY(r.year),r.level,r.id,r.label,traceCounties(r),r.codes.join(" "),
+      r.opening==null?"Reported annual amount":"Net change in reported cumulative expenditure",r.opening,
+      r.closing,traceAmount(r),traceLink(r.source,r.page)]));
+}
+
+
 function sumInvestmentInputs(districts, field) {
   return districts[0][field].map((_, i) => districts.reduce((sum, d) => sum+d[field][i], 0));
 }
@@ -241,6 +927,7 @@ function investmentPeriods(annual) {
 }
 
 function renderInvestment() {
+  renderTracing();
   $("history-period").value = investment.period;
   $("history-benchmark").value = investment.benchmark;
   const regions = investmentRegions(investment.grouping);
@@ -722,6 +1409,9 @@ function renderNationalFiscalSpending() {
 }
 function bind(){
   renderNationalFiscalSpending();
+  $("trace-year").replaceChildren(...traceYears.slice().reverse().map(y => new Option(traceFY(y),y)));
+  $("trace-year").onchange=e=>{investment.fy=Number(e.target.value);investment.trace=true;renderTracing();track()};
+  $("trace-groups").onchange=e=>{investment.trace=true;$("history-groups").value=e.target.value;$("history-groups").dispatchEvent(new Event("change"))};
   $("history-region").onchange=e=>{investment.region=e.target.value;renderInvestment();track()};
   $("history-groups").onchange=e=>{
     investment.grouping=e.target.value;
