@@ -38,6 +38,11 @@
 .road-scope small{display:block;font-size:.87rem;line-height:1.55}
 .history-scope{max-width:90ch;line-height:1.55;margin:0 0 1.25rem}
 .history-overview{align-items:stretch}
+#history .region-filters{display:flex;flex-wrap:wrap;gap:1rem;align-items:end}
+#history .region-filters label{flex:1 1 185px}
+#history .history-current th,#history .history-current td{background:#e7f2ed}
+#history .history-overview{margin-top:1rem}
+#history .econ-method details table{margin:.8rem 0}
 #history-average{display:block;font-size:clamp(1.8rem,4vw,3.4rem);line-height:1.1;letter-spacing:-.045em;margin:.65rem 0;color:var(--teal)}
 #history-chart{margin:1rem 0 .4rem}
 .history-bar{display:grid;grid-template-columns:6.3rem minmax(1rem,1fr) 4.4rem;align-items:center;gap:.5rem;min-height:2rem;font-variant-numeric:tabular-nums}
@@ -78,3 +83,4 @@
 .density-panel details button{margin-top:.75rem}
 @media(max-width:650px){.density-values{grid-template-columns:1fr 1fr}.density-values>div:last-child{grid-column:1/-1}.density-values>div{padding:.75rem}.density-jump{padding:.15rem 0}}
 @media(max-width:750px){.region-grid{grid-template-columns:1fr}.region-filters .inline{display:grid;width:100%;gap:.35rem}.mastrow nav{gap:.8rem;height:auto;min-height:44px;flex-wrap:wrap}.mastrow nav a{min-height:40px}.region-scroll{max-width:100%}}
+.history-downloads{display:flex;flex-wrap:wrap;gap:.5rem}
