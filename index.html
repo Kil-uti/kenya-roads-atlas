@@ -8,7 +8,8 @@
   <title>Kenya Roads Atlas</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&family=Spectral:wght@600;700&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&family=Spectral:wght@600;700&display=swap" media="print" onload="this.media='all'">
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&family=Spectral:wght@600;700&display=swap"></noscript>
   <link rel="stylesheet" href="atlas.css">
   <script defer src="atlas.js"></script>
 </head>
@@ -135,7 +136,8 @@
     </header>
 
     <section id="ch-density" class="chapter" aria-labelledby="ch-density-title">
-      <div class="chapter-head stacked">
+      <div class="chapter-head split">
+        <div class="chapter-copy">
         <p class="kicker">Chapter 1 · Population, settlement density &amp; road classification</p>
         <h2 id="ch-density-title">Does population or density explain the paving gap?</h2>
         <div class="chapter-prose">
@@ -143,12 +145,39 @@
           <p>Population totals still leave settlement density on the table: paving a road across densely farmed highlands serves more households per kilometre than paving across arid pastoral land. To isolate that effect, the atlas matches each Mt. Kenya county to five counties elsewhere in Kenya with the closest population density (residents per km²), pools those peers’ paved kilometres per unit area, and asks what share Mt. Kenya would hold at its peers’ paving rate. Density explains a substantial slice of the raw gap, lifting the expected share from 18.7% of recorded Class C length to <strong>33.6%</strong>. Yet the observed share is <strong>42.6%</strong>, leaving <strong>+9.0 percentage points</strong> (about <strong>699 paved km</strong>) unexplained by density alone, and the surplus stays between 7.7 and 9.8 points whether each county is matched to 3, 5, or 7 peers.</p>
           <p>A related objection credits national transit corridors radiating out of Nairobi, such as the A2 Thika Highway, the A8 Nakuru highway, or Nairobi’s four bypasses. Those highways sit completely outside KeRRA’s rural Class C inventory and contribute zero kilometres to the 43% figure. Nor is the surplus driven by Nairobi spillover into Kiambu, which sits almost exactly on its Nairobi-excluded economic-output benchmark; roughly <strong>90%</strong> of Mt. Kenya’s remaining surplus sits further north in Murang’a, Nyeri, and Laikipia. Toggle the denominator below to compare both population rates, or <a href="#regions?network=class_c&amp;section=density">inspect the matched county pairs</a> directly in the workbench.</p>
         </div>
-        <div class="chapter-controls">
-          <span class="ctrl-label">Interactive check · Paved rural Class C km per 10,000:</span>
-          <div class="seg-switch compact" role="group" aria-label="Population denominator">
-            <button type="button" class="seg-btn" data-popmode="total" aria-pressed="true">Total residents</button>
-            <button type="button" class="seg-btn" data-popmode="rural" aria-pressed="false">Rural residents (2019 share)</button>
+        </div>
+      <aside class="chapter-aside" aria-label="Density waterfall and scope summary">
+        <div class="aside-card">
+          <p class="aside-kicker">Decomposing the 42.6% paved share</p>
+          <h3 class="aside-title">How much does settlement density explain?</h3>
+          <div class="wf-stack" role="img" aria-label="Mt. Kenya holds 18.7% of recorded rural Class C length; matching population density predicts 33.6%; observed paved share is 42.6%, leaving +9.0 percentage points unexplained">
+            <div class="wf-row">
+              <div class="wf-lbl"><span>Recorded rural Class C share</span><strong>18.7%</strong></div>
+              <div class="wf-track"><span class="wf-bar base" style="width:37.4%"></span></div>
+            </div>
+            <div class="wf-row">
+              <div class="wf-lbl"><span>+ Density-matched expectation</span><strong>33.6%</strong></div>
+              <div class="wf-track"><span class="wf-bar base" style="width:37.4%"></span><span class="wf-bar dens" style="left:37.4%;width:29.8%"></span></div>
+            </div>
+            <div class="wf-row">
+              <div class="wf-lbl"><span>Observed paved share</span><strong class="teal">42.6%</strong></div>
+              <div class="wf-track"><span class="wf-bar base" style="width:37.4%"></span><span class="wf-bar dens" style="left:37.4%;width:29.8%"></span><span class="wf-bar gap" style="left:67.2%;width:18.0%"></span></div>
+              <small class="wf-gap-note"><strong>+9.0 percentage points (~699 km)</strong> remain above five density-matched peers</small>
+            </div>
           </div>
+          <dl class="aside-stats">
+            <div><dt>Total vs. rural ratio</dt><dd><strong>2.58×</strong> / <strong>2.72×</strong></dd></div>
+            <div><dt>A2, A8 &amp; 4 bypasses in Class C</dt><dd><strong>0.0 km</strong></dd></div>
+            <div><dt>Surplus north of Kiambu</dt><dd><strong>~90%</strong></dd></div>
+          </dl>
+        </div>
+      </aside>
+      </div>
+      <div class="chapter-controls">
+        <span class="ctrl-label">Interactive check · Paved rural Class C km per 10,000:</span>
+        <div class="seg-switch compact" role="group" aria-label="Population denominator">
+          <button type="button" class="seg-btn" data-popmode="total" aria-pressed="true">Total residents</button>
+          <button type="button" class="seg-btn" data-popmode="rural" aria-pressed="false">Rural residents (2019 share)</button>
         </div>
       </div>
       <div class="chapter-grid">
@@ -173,7 +202,8 @@
     </section>
 
     <section id="ch-econ" class="chapter" aria-labelledby="ch-econ-title">
-      <div class="chapter-head stacked">
+      <div class="chapter-head split">
+        <div class="chapter-copy">
         <p class="kicker">Chapter 2 · Economic output (2024 GCP) &amp; symmetric regional tests</p>
         <h2 id="ch-econ-title">How economic output and Nairobi shift the benchmark</h2>
         <div class="chapter-prose">
@@ -181,12 +211,34 @@
           <p>Removing Nairobi establishes the stricter 46-county benchmark. Outside the capital, the ten Mt. Kenya counties generate <strong>32.7%</strong> of county economic output, which implies <strong>1,689 km</strong> of paved rural Class C road; on the ground they hold <strong>2,199 km</strong>, leaving a gap of <strong>+510 km (+30.2%)</strong>. Even inside Mt. Kenya, the county breakdown undercuts a pure “rich county” explanation: Kiambu sits within 2 km of its output benchmark (387.6 km actual vs 389.7 km expected), whereas Murang’a holds almost the same paved length (389.6 km) against just 140.6 km expected (<strong>+177%</strong>). This output benchmark is also conservative by construction, because paved roads built over decades raise 2024 GCP, meaning today’s output already absorbs part of the payoff from earlier paving. The choice of road layer matters too: on the broader January 2023 mapped paved network, Mt. Kenya’s Nairobi-excluded excess is <strong>6.5%</strong>, compared with <strong>30.2%</strong> on rural Class C roads.</p>
           <p>Fairness requires applying the exact same yardstick symmetrically across every region rather than singling out Central Kenya. Official 2010s economic blocs can obscure historical alignments: North Rift (NOREB) sits 24.4% above its Nairobi-excluded output benchmark, yet that bloc includes non-Kalenjin Turkana and Samburu while placing core Kalenjin counties Kericho (+22.0%) and Bomet (+69.6%) inside the Lake Region bloc. Grouping the six Kalenjin-core counties together (Baringo, Elgeyo-Marakwet, Nandi, Uasin Gishu, Kericho, and Bomet) yields a <strong>+51.7%</strong> surplus over economic output, virtually matching Former Central Province’s <strong>+52.6%</strong>, while South Eastern / Ukambani sits <strong>−23.3%</strong> below benchmark and Coast sits <strong>−56.5%</strong> below. Toggle Nairobi below to watch only the expected benchmark shift while actual kilometres remain fixed.</p>
         </div>
-        <div class="chapter-controls">
-          <span class="ctrl-label">Interactive check · Economic-output benchmark scope:</span>
-          <div class="seg-switch compact" role="group" aria-label="Economic output benchmark">
-            <button type="button" class="seg-btn" data-nbimode="outside" aria-pressed="true">Exclude Nairobi (46 counties)</button>
-            <button type="button" class="seg-btn" data-nbimode="all" aria-pressed="false">Include Nairobi (all 47)</button>
+        </div>
+      <aside class="chapter-aside" aria-label="Inside Mt. Kenya county GCP comparison">
+        <div class="aside-card">
+          <p class="aside-kicker">Inside Mt. Kenya · Ex-Nairobi GCP</p>
+          <h3 class="aside-title">Expected vs. actual paved Class C km</h3>
+          <div class="db-legend">
+            <span><i class="dot-exp"></i>GCP-expected km</span>
+            <span><i class="dot-act"></i>Actual paved km</span>
           </div>
+          <div class="db-axis"><span>0 km</span><span>200 km</span><span>400 km</span></div>
+          <div class="db-list">
+<div class="db-row"><div class="db-lbl"><span>Murang’a</span><strong class="pos">+249 km (+177%)</strong></div><div class="db-track"><span class="db-span pos" style="left:33.5%;width:59.3%"></span><span class="db-dot exp" style="left:33.5%" title="Expected: 140.6 km"></span><span class="db-dot act pos" style="left:92.8%" title="Actual: 389.6 km"></span></div></div>
+<div class="db-row"><div class="db-lbl"><span>Nyeri</span><strong class="pos">+139 km (+102%)</strong></div><div class="db-track"><span class="db-span pos" style="left:32.5%;width:33.0%"></span><span class="db-dot exp" style="left:32.5%" title="Expected: 136.4 km"></span><span class="db-dot act pos" style="left:65.5%" title="Actual: 275.0 km"></span></div></div>
+<div class="db-row"><div class="db-lbl"><span>Laikipia</span><strong class="pos">+71 km (+111%)</strong></div><div class="db-track"><span class="db-span pos" style="left:15.3%;width:16.9%"></span><span class="db-dot exp" style="left:15.3%" title="Expected: 64.1 km"></span><span class="db-dot act pos" style="left:32.2%" title="Actual: 135.2 km"></span></div></div>
+<div class="db-row"><div class="db-lbl"><span>Kirinyaga</span><strong class="pos">+69 km (+78%)</strong></div><div class="db-track"><span class="db-span pos" style="left:21.0%;width:16.4%"></span><span class="db-dot exp" style="left:21.0%" title="Expected: 88.4 km"></span><span class="db-dot act pos" style="left:37.5%" title="Actual: 157.3 km"></span></div></div>
+<div class="db-row"><div class="db-lbl"><span>Nakuru</span><strong class="pos">+10 km (+3%)</strong></div><div class="db-track"><span class="db-span pos" style="left:87.3%;width:2.3%"></span><span class="db-dot exp" style="left:87.3%" title="Expected: 366.8 km"></span><span class="db-dot act pos" style="left:89.6%" title="Actual: 376.4 km"></span></div></div>
+<div class="db-row"><div class="db-lbl"><span>Kiambu</span><strong class="neg">−2 km (−0.5%)</strong></div><div class="db-track"><span class="db-span neg" style="left:92.3%;width:0.5%"></span><span class="db-dot exp" style="left:92.8%" title="Expected: 389.7 km"></span><span class="db-dot act neg" style="left:92.3%" title="Actual: 387.6 km"></span></div></div>
+<div class="db-row"><div class="db-lbl"><span>Meru</span><strong class="neg">−78 km (−31%)</strong></div><div class="db-track"><span class="db-span neg" style="left:40.9%;width:18.6%"></span><span class="db-dot exp" style="left:59.5%" title="Expected: 249.9 km"></span><span class="db-dot act neg" style="left:40.9%" title="Actual: 171.6 km"></span></div></div>
+          </div>
+          <p class="aside-foot"><strong>Murang’a, Nyeri, and Laikipia</strong> account for 459 km (90%) of Mt. Kenya’s 510 km surplus; Kiambu sits at parity. On the broader 2023 mapped network, Mt. Kenya’s ex-Nairobi surplus is <strong>+6.5%</strong> vs <strong>+30.2%</strong> on Class C.</p>
+        </div>
+      </aside>
+      </div>
+      <div class="chapter-controls">
+        <span class="ctrl-label">Interactive check · Economic-output benchmark scope:</span>
+        <div class="seg-switch compact" role="group" aria-label="Economic output benchmark">
+          <button type="button" class="seg-btn" data-nbimode="outside" aria-pressed="true">Exclude Nairobi (46 counties)</button>
+          <button type="button" class="seg-btn" data-nbimode="all" aria-pressed="false">Include Nairobi (all 47)</button>
         </div>
       </div>
       <div class="chapter-grid">
@@ -223,7 +275,8 @@
     </section>
 
     <section id="ch-hist" class="chapter" aria-labelledby="ch-hist-title">
-      <div class="chapter-head stacked">
+      <div class="chapter-head split">
+        <div class="chapter-copy">
         <p class="kicker">Chapter 3 · Colonial inheritance, 1963–2011 presidential budgets &amp; post-2012 spending</p>
         <h2 id="ch-hist-title">Colonial geography was necessary, not sufficient: budgets swung with the presidency</h2>
         <div class="chapter-prose">
@@ -231,6 +284,50 @@
           <p>The sharpest test separating static colonial geography from post-independence politics is watching how road budgets moved when presidential power changed hands. Colonial terrain, railway lines, and White Highlands boundaries did not shift in 1978, 1992, or 2003. Yet the 49-year district road-development spending panel reconstructed by <a href="https://www.aeaweb.org/articles?id=10.1257/aer.20131031">Burgess and colleagues (<i>American Economic Review</i>, 2015)</a>, measured in constant 2000 US dollars against census-updated population share, reveals clean mirror-image swings aligned with the sitting presidency. Former Central Province received <strong>+27.3%</strong> above its population benchmark under Jomo Kenyatta (1963–78), fell to <strong>−52.0%</strong> during Daniel arap Moi’s multiparty decade (1992–2002), and rebounded to <strong>+47.0%</strong> under Mwai Kibaki (2003–11). The Kalenjin-core districts moved in exact inverse: <strong>−20.8%</strong> under Kenyatta, surging to <strong>+93.7%</strong> under Moi single-party rule and <strong>+74.3%</strong> under Moi multiparty rule, then dropping to <strong>−24.8%</strong> under Kibaki.</p>
           <p>Two additional facts confirm that post-1963 choices, not settler geography alone, produced today’s map. First, core White Highlands settler counties outside Central Kenya, such as Trans Nzoia (4.4 km/100 km², −6.9% vs GCP at 444 residents/km²) and Nyandarua (−2.4%), sit below their economic benchmarks, while predominantly Kikuyu-Reserve Murang’a (at 450 residents/km²) is <strong>70.6% paved</strong>. Second, the Lake Region stayed below its population spending benchmark under every single presidency from 1963 to 2011, accumulating a <strong>−US$618m</strong> shortfall. Because the comparable district series ends in 2011 and devolution split road funding between national votes and 47 counties, the atlas also compiles <a href="#history?fy=2025&amp;groups=bloc">1,351 verified National Treasury and Controller of Budget records for FY 2011/12–2025/26</a>, pairing what can be traced regionally (56.2% bloc-assigned and 66.3% combined with cross-bloc corridors in FY 2024/25) with the exact balance that still lacks regional disclosure.</p>
         </div>
+        </div>
+      <aside class="chapter-aside" aria-label="Presidential spending crossover and White Highlands test">
+        <div class="aside-card">
+          <p class="aside-kicker">The presidential mirror crossover (1963–2011)</p>
+          <h3 class="aside-title">Road spending gap vs. population share</h3>
+          <div class="sw-legend">
+            <span><i class="l-cent"></i>Former Central (5)</span>
+            <span><i class="l-kal"></i>Kalenjin-core (6)</span>
+            <span><i class="l-lake"></i>Lake Region (14)</span>
+          </div>
+          <svg viewBox="0 0 380 218" class="swing-svg" role="img" aria-label="Line chart of 1963 to 2011 road spending gap relative to population share across four presidential eras for Former Central Province, Kalenjin-core districts, and the Lake Region">
+            <line x1="42" y1="30.8" x2="364" y2="30.8" class="sw-grid"/>
+            <line x1="42" y1="74.8" x2="364" y2="74.8" class="sw-grid"/>
+            <line x1="42" y1="118.8" x2="364" y2="118.8" class="sw-zero"/>
+            <line x1="42" y1="162.8" x2="364" y2="162.8" class="sw-grid"/>
+            <text x="36" y="33.8" class="sw-ax" text-anchor="end">+100%</text>
+            <text x="36" y="77.8" class="sw-ax" text-anchor="end">+50%</text>
+            <text x="36" y="121.8" class="sw-ax zero" text-anchor="end">0%</text>
+            <text x="36" y="165.8" class="sw-ax" text-anchor="end">−50%</text>
+            <polyline points="56,141.2 152,154.9 248,138.7 344,144.7" class="sw-line lake"/>
+            <polyline points="56,137.1 152,36.3 248,53.4 344,140.6" class="sw-line kalenjin"/>
+            <polyline points="56,94.8 152,106.6 248,164.6 344,77.4" class="sw-line central"/>
+            <circle cx="56" cy="141.2" r="3.6" class="sw-pt lake"/><circle cx="152" cy="154.9" r="3.6" class="sw-pt lake"/><circle cx="248" cy="138.7" r="3.6" class="sw-pt lake"/><circle cx="344" cy="144.7" r="3.6" class="sw-pt lake"/>
+            <circle cx="56" cy="137.1" r="4.2" class="sw-pt kalenjin"/><circle cx="152" cy="36.3" r="4.2" class="sw-pt kalenjin"/><circle cx="248" cy="53.4" r="4.2" class="sw-pt kalenjin"/><circle cx="344" cy="140.6" r="4.2" class="sw-pt kalenjin"/>
+            <circle cx="56" cy="94.8" r="4.2" class="sw-pt central"/><circle cx="152" cy="106.6" r="4.2" class="sw-pt central"/><circle cx="248" cy="164.6" r="4.2" class="sw-pt central"/><circle cx="344" cy="77.4" r="4.2" class="sw-pt central"/>
+            <text x="152" y="28.3" class="sw-val kalenjin" text-anchor="middle">+93.7%</text>
+            <text x="248" y="45.4" class="sw-val kalenjin" text-anchor="middle">+74.3%</text>
+            <text x="248" y="178.6" class="sw-val central" text-anchor="middle">−52.0%</text>
+            <text x="344" y="69.4" class="sw-val central" text-anchor="middle">+47.0%</text>
+            <text x="56" y="198" class="sw-era" text-anchor="middle">Kenyatta</text>
+            <text x="56" y="210" class="sw-yr" text-anchor="middle">1963–78</text>
+            <text x="152" y="198" class="sw-era" text-anchor="middle">Moi 1-party</text>
+            <text x="152" y="210" class="sw-yr" text-anchor="middle">1979–91</text>
+            <text x="248" y="198" class="sw-era" text-anchor="middle">Moi multi</text>
+            <text x="248" y="210" class="sw-yr" text-anchor="middle">1992–02</text>
+            <text x="344" y="198" class="sw-era" text-anchor="middle">Kibaki</text>
+            <text x="344" y="210" class="sw-yr" text-anchor="middle">2003–11</text>
+          </svg>
+          <div class="aside-mini-pair">
+            <div><span>White Highlands · Trans Nzoia</span><strong>4.4 km / 100 km²</strong><small>444/km² density · −6.9% vs GCP</small></div>
+            <div><span>Former Reserve · Murang’a</span><strong>15.4 km / 100 km²</strong><small>450/km² density · +177% vs GCP</small></div>
+          </div>
+        </div>
+      </aside>
       </div>
       <div class="chapter-grid">
         <div class="panel-card">
@@ -272,13 +369,32 @@
     </section>
 
     <section class="chapter closing-essay" aria-labelledby="ch-close-title">
-      <div class="chapter-head stacked" style="margin-bottom:1.1rem">
+      <div class="chapter-head split" style="margin-bottom:1.25rem">
+        <div class="chapter-copy">
         <p class="kicker">Conclusion · Evidence and limits</p>
         <h2 id="ch-close-title">What the public record establishes, and where it stops</h2>
         <div class="chapter-prose">
           <p>Dispossession and the settler economy explain why some districts entered independence with roads that others lacked. They cannot explain which roads Kenyan governments chose to build, reseal, and upgrade across the six decades after 1963. Nor can a stock map of today’s paved kilometres alone establish the motive behind any individual project, which is why this atlas separates physical inventory, economic benchmarks, historical budget panels, and post-devolution expenditure records into inspectable layers.</p>
           <p>Sixty years after independence, a community still waiting for its first all-weather tarmac road is entitled to ask what successive governments did with the choices in front of them. Every county figure, regional grouping, historical series, and Treasury expenditure record behind this essay is open below for verification, replication, or challenge.</p>
         </div>
+        </div>
+      <aside class="chapter-aside" aria-label="Open datasets and replication checklist">
+        <div class="aside-card dark-aside">
+          <p class="aside-kicker light">Open replication &amp; audit trail</p>
+          <h3 class="aside-title light">Five public layers behind this essay</h3>
+          <ul class="audit-list">
+            <li><span>2025 KeRRA rural Class C</span><strong>47 counties</strong></li>
+            <li><span>2023 OSM mapped paved roads</span><strong>47 counties</strong></li>
+            <li><span>1963–2011 Burgess et al. panel</span><strong>41 districts</strong></li>
+            <li><span>FY 2012–2026 Treasury &amp; CoB</span><strong>1,351 records</strong></li>
+            <li><span>In-browser SQLite workspace</span><strong>Live SQL</strong></li>
+          </ul>
+          <div class="aside-actions">
+            <a href="#sources">Read full data &amp; methods →</a>
+            <a href="counties.geojson" download="Kenya_County_Road_Supply_Data_2026-12-12.geojson">Download GeoJSON ↓</a>
+          </div>
+        </div>
+      </aside>
       </div>
       <div class="chapter-cta">
         <a class="button primary" href="#history?period=regime&amp;groups=historical">Explore 1963–2011 presidential eras →</a>
@@ -497,5 +613,5 @@
   <input id="county-find" type="search" aria-label="Search counties to select" placeholder="Search 47 counties"><div id="choices"></div></dialog>
 <dialog id="linkbox" aria-labelledby="link-title"><h2 id="link-title">Share this analysis</h2><label for="share-url">Analysis link</label><input id="share-url" readonly><button id="close-link">Done</button></dialog>
 <p class="toast" role="status" id="toast" hidden></p>
-<footer class="shell"><span>Kenya Roads Atlas</span><a href="#sources">Sources and methodology</a><span>Edition 8.2 · December 2026</span></footer>
+<footer class="shell"><span>Kenya Roads Atlas</span><a href="#sources">Sources and methodology</a><span>Edition 8.3 · December 2026</span></footer>
 </body></html>
