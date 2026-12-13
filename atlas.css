@@ -287,3 +287,41 @@ section.view{scroll-margin-top:140px}
   .ed-intro-band{grid-template-columns:1fr}
   .ed-intro-rail{position:static}
 }
+
+/* === v8.2 TEXT-AS-CENTREPIECE ESSAY LAYOUT & CHAPTER NARRATIVE === */
+.essay-opening{display:grid;grid-template-columns:minmax(0,7.2fr) minmax(0,4.8fr);gap:clamp(2rem,4vw,3.8rem);align-items:start;padding:clamp(2rem,3.6vw,3.1rem) 0 clamp(2.2rem,3.8vw,3.2rem);border-bottom:1px solid var(--line)}
+.essay-lead-col h1{font-size:clamp(2.4rem,4.2vw,3.75rem);line-height:1.05;letter-spacing:-.03em;margin:0 0 .7rem;max-width:16ch}
+.essay-subtitle{font-family:var(--font-sans);font-size:clamp(1.12rem,1.65vw,1.34rem);font-weight:600;line-height:1.38;color:#33515a;margin:0 0 1.45rem;max-width:52ch}
+.essay-lead-col p{font-size:1.06rem;line-height:1.72;color:#1f3840;max-width:65ch;margin:0 0 1.08rem}
+.essay-lead-col p.intro-thesis{margin:1.25rem 0;padding:1.05rem 1.25rem;background:#f1f6f4;border-left:3.5px solid var(--teal);border-radius:0 .5rem .5rem 0;color:var(--deep)}
+.essay-evidence-col{display:grid;gap:1.15rem}
+.essay-evidence-col .hero-map-card{padding:1.2rem 1.3rem}
+.essay-evidence-col .hero-locator-svg{max-height:290px;margin:.4rem 0 .65rem}
+.dark-share-bars{display:grid;gap:.8rem;padding:.85rem 0 .75rem;border-top:1px solid #264852;border-bottom:1px solid #264852;margin-bottom:.7rem}
+.dark-share-meta{display:flex;justify-content:space-between;align-items:baseline;gap:.75rem;margin-bottom:.25rem}
+.dark-share-meta span{font-size:.92rem;font-weight:600;color:#e5f0ef}
+.dark-share-meta strong{font-size:1.45rem;line-height:1;font-variant-numeric:tabular-nums;color:#f4f9f8}
+.dark-share-meta strong.gold{color:var(--gold)}
+.dark-share-track{height:8px;background:#23444e;border-radius:999px;overflow:hidden}
+.dark-share-fill{display:block;height:100%;border-radius:999px}
+.dark-share-fill.muted{background:#7ea1a6}
+.dark-share-fill.gold{background:var(--gold)}
+.dark-share-row small{display:block;margin-top:.28rem;font-size:.8rem;color:#b4cdd1;line-height:1.38}
+.dark-source{font-size:.79rem;color:#9ebbc0;margin:0 0 .75rem;line-height:1.4}
+.dark-source a{color:#d8ecea}
+.essay-evidence-col .ed-intro-rail{position:static}
+
+.chapter-head.stacked{display:block;margin-bottom:1.55rem}
+.chapter-head.stacked h2{max-width:40ch;margin:0 0 1.15rem}
+.chapter-prose{max-width:68ch}
+.chapter-prose p{margin:0 0 1.05rem;font-size:1.05rem;line-height:1.72;color:#1f3840}
+.chapter-prose p:last-child{margin-bottom:0}
+.chapter-prose a{color:var(--teal);font-weight:600;text-decoration:underline;text-decoration-color:rgba(18,109,101,.38);text-underline-offset:.18em}
+.chapter-prose a:hover{color:var(--deep);text-decoration-color:var(--deep)}
+.chapter-controls{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.75rem 1.25rem;margin-top:1.45rem;padding-top:1.05rem;border-top:1px solid #e3ecea}
+.ctrl-label{font-size:.91rem;font-weight:700;color:var(--deep)}
+.closing-essay{padding-bottom:2.8rem}
+@media(max-width:980px){
+  .essay-opening{grid-template-columns:1fr;gap:1.75rem}
+  .essay-evidence-col .hero-locator-svg{max-height:260px}
+}
