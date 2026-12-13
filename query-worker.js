@@ -9,9 +9,9 @@ self.onmessage = async ({data}) => {
     }
     const SQL = await initSqlJs({locateFile: name => new URL(name, self.location.href).href});
     db = new SQL.Database();
-    db.run("CREATE TABLE counties (county TEXT, county_code TEXT PRIMARY KEY, population_2025 INTEGER, land_km2 REAL, gcp_2024_ksh_million REAL, class_c_total_km REAL, class_c_paved_km REAL, mapped_paved_km REAL)");
-    const fields = ["county","county_code","population_2025","land_km2","gcp_2024_ksh_million","class_c_total_km","class_c_paved_km","mapped_paved_km"];
-    const insert = db.prepare("INSERT INTO counties VALUES (?,?,?,?,?,?,?,?)");
+    db.run("CREATE TABLE counties (county TEXT, county_code TEXT PRIMARY KEY, population_2025 INTEGER, population_2019_rural INTEGER, rural_population_2025_est INTEGER, land_km2 REAL, gcp_2024_ksh_million REAL, class_c_total_km REAL, class_c_paved_km REAL, mapped_paved_km REAL)");
+    const fields = ["county","county_code","population_2025","population_2019_rural","rural_population_2025_est","land_km2","gcp_2024_ksh_million","class_c_total_km","class_c_paved_km","mapped_paved_km"];
+    const insert = db.prepare("INSERT INTO counties VALUES (?,?,?,?,?,?,?,?,?,?)");
     try {
       for (const row of data.rows) insert.run(fields.map(k => row[k]));
     } finally { insert.free(); }
