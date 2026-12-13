@@ -201,15 +201,46 @@ function readURL(){
   const [sort,dir]=(p.get("order")||"value.desc").split(".");
   s.sort=["value","km","county","people"].includes(sort)?sort:"value";s.desc=dir!=="asc";
 }
-function page(){
-  readURL();
+const workbenchTabs = ["explore","regions","economy","history","query"];
+let dataReady = false;
+function syncShellNav(){
+  const inWb = workbenchTabs.includes(s.tab);
+  const dest = s.tab === "findings" ? "findings" : s.tab === "sources" ? "sources" : "explore";
   document.querySelectorAll(".view").forEach(v=>{v.hidden=v.id!==s.tab});
+  document.querySelectorAll("[data-dest]").forEach(a=>{if(a.dataset.dest===dest)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});
   document.querySelectorAll("[data-tab]").forEach(a=>{if(a.dataset.tab===s.tab)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});
+  const wbBar = $("workbench-bar");
+  if(wbBar) wbBar.hidden = !inWb;
+  const wbSel = $("wb-mobile-select");
+  if(wbSel && inWb) wbSel.value = s.tab;
+  const pnav = $("primary-nav"), ntog = $("nav-toggle");
+  if(pnav) pnav.classList.remove("open");
+  if(ntog) ntog.setAttribute("aria-expanded","false");
+}
+function setHistoryMode(mode){
+  const isLedger = mode === "ledger";
+  if($("hist-panel-wrap")) $("hist-panel-wrap").hidden = isLedger;
+  if($("hist-ledger-wrap")) $("hist-ledger-wrap").hidden = !isLedger;
+  if($("hist-tab-panel")) $("hist-tab-panel").setAttribute("aria-selected", String(!isLedger));
+  if($("hist-tab-ledger")) $("hist-tab-ledger").setAttribute("aria-selected", String(isLedger));
+}
+function page(){
+  const prevTab = s.tab;
+  readURL();
+  syncShellNav();
+  if(!(s.tab==="regions"&&regional.section==="density") && (prevTab!==s.tab || window.scrollY>0)){
+    requestAnimationFrame(()=>window.scrollTo({top:0,behavior:"instant"}));
+  }
+  if(!dataReady){
+    $("loading").hidden = (s.tab === "findings" || s.tab === "sources");
+    return;
+  }
+  $("loading").hidden = true;
   if($("sql").value!==s.sql){$("sql").value=s.sql;invalidateSQL();}
   if(s.tab==="explore")render();
   if(s.tab==="history"){
+    setHistoryMode(investment.trace ? "ledger" : "panel");
     renderInvestment();
-    if(investment.trace)requestAnimationFrame(()=>$("trace-title").scrollIntoView({block:"start"}));
   }
   if(s.tab==="economy")renderEconomy();
   if(s.tab==="regions"){
@@ -825,7 +856,7 @@ const traceRecords = [
   [2021,"national","n22-p105-162",[26,40],"Jnct D329 (Kaplolo) - Kaplamai - Jnct C50 Kruger Farm Malaba - Angurai - Malakisi & Angurai- Moding- Kakamer",1122.0,1168.0,"n22",105],
   [2021,"national","n22-p105-163",[18,35],"Brooke Bond - Maili - Nne - Kpkelion - Londiani/ Maili Nne - Chepseon",1253.0,1286.0,"n22",105],
   [2021,"national","n22-p105-164",[33,36],"Soimet - Kapletundo- Mogogosiek & Kapletundo - Kapngoken-Kilgoris- Olososayiet  Roads",1165.0,1250.0,"n22",105],
-  [2021,"national","n22-p105-165",[39],"Lwakakha - Korosiondet – Tulienge- Sirisia - Namwela—Chwele",1402.0,1438.0,"n22",105],
+  [2021,"national","n22-p105-165",[39],"Lwakakha - Korosiondet – Tulienge- Sirisia - Namwela – Chwele",1402.0,1438.0,"n22",105],
   [2021,"national","n22-p105-166",[20],"Kutus – Kianyaga – Kiamutugu – Githure Roads (D458)",1026.0,1097.0,"n22",105],
   [2021,"national","n22-p105-167",[12],"Athi-Kimongoro- Nkinja-Ugoti- Katithine, Auki Athii-Gaiti, Kijiji- Thii-Gaiti Roads And Access To Meru University",933.0,994.0,"n22",105],
   [2021,"national","n22-p105-168",[17],"Sultan Hamud Kasikeu-Wautu- Kyambeke- Kikoko(D515)",757.0,868.0,"n22",105],
@@ -955,7 +986,7 @@ const traceRecords = [
   [2022,"national","146209",[26,28],"Bugar - Chebiemit / Jnct D329 (Kaplolo) - Kaplamai - Jnct C50 Kruger Farm",716.0,756.0,"n23",126],
   [2022,"national","133717",[40],"Malaba - Angurai - Malakisi & Angurai- Moding- Kakamer",1168.0,1178.0,"n23",126],
   [2022,"national","134108",[18,35],"Brooke Bond - Maili - Nne - Kpkelion - Londiani/ Maili Nne - Chepseon",1286.0,1324.0,"n23",126],
-  [2022,"national","133715",[39],"Lwakakha - Korosiondet – Tulienge- Sirisia -Namwela— Chwele",1438.0,1467.0,"n23",126],
+  [2022,"national","133715",[39],"Lwakakha - Korosiondet – Tulienge- Sirisia -Namwela – Chwele",1438.0,1467.0,"n23",126],
   [2022,"national","135418",[20],"Kutus – Kianyaga – Kiamutugu – Githure Roads (D458)",1097.0,1145.0,"n23",126],
   [2022,"national","133826",[19],"Karima A2 - Kianjege - Mukangu - Ndimaini - Karatina & Kiburu - Kabonge",1002.0,1004.0,"n23",126],
   [2022,"national","133899",[27,28],"Moiben – Chebororwa – Kapcherop – Kachibora",2020.0,2059.0,"n23",128],
@@ -1008,7 +1039,7 @@ const traceRecords = [
   [2022,"national","101207",[16],"KTSSP: Dualling Athi River - Machakos Turnoff Road",5971.0,7136.0,"n23",140],
   [2022,"national","101306",[22,47],"NUTRIP: James Gichuru junction – Rironi (Uhuru Highway) (26 km)",19164.0,20717.0,"n23",141],
   [2022,"national","101307",[22,42],"NUTRIP: Kisumu Northern Bypass Road (9km)",344.0,354.0,"n23",141],
-  [2022,"national","101406",[23],"SS-EARTTDFP: Upgrading of Kalobeiyei River — Nadapal (88 km) road section",4234.0,6727.0,"n23",141],
+  [2022,"national","101406",[23],"SS-EARTTDFP: Upgrading of Kalobeiyei River – Nadapal (88 km) road section",4234.0,6727.0,"n23",141],
   [2022,"national","101407",[23],"SS-EARTTDFP: Upgrading of Lokitaung Junction to Kalobeiyei River (80 km) road section",5339.0,9553.0,"n23",141],
   [2022,"national","101409",[23],"SS-EARTTDFP: Replacement of Kainuk Bridge",1187.0,1454.0,"n23",141],
   [2022,"national","101701",[10],"Merille- Marsarbit Road",14442.0,14765.0,"n23",142],
@@ -1085,7 +1116,7 @@ const traceRecords = [
   [2024,"national","133717",[40],"Malaba - Angurai - Malakisi & Angurai- Moding- Kakamer",1178.0,1205.0,"n25",121],
   [2024,"national","n25-p121-127",[18,35],"Kpkelion - Londiani. Maili Nne - Chepseon",1324.0,1398.0,"n25",121],
   [2024,"national","133915",[33,36],"Soimet - Kapletundo- Mogogosiek & Kapletundo - Kapngoken-Kilgoris- Olososayiet  Roads",1373.0,1402.0,"n25",121],
-  [2024,"national","n25-p122-129",[39],"Korosiondet – Tulienge- Sirisia - Namwela—Chwele",1367.0,1395.0,"n25",122],
+  [2024,"national","n25-p122-129",[39],"Korosiondet – Tulienge- Sirisia - Namwela – Chwele",1367.0,1395.0,"n25",122],
   [2024,"national","135418",[20],"Kutus – Kianyaga – Kiamutugu – Githure Roads (D458)",315.0,333.0,"n25",122],
   [2024,"national","133703",[12],"Athi- Kimongoro-Nkinja- Ugoti-Katithine, Auki Athii-Gaiti, Kijiji-Thii-Gaiti Roads And Access To Meru University",1028.0,1203.0,"n25",122],
   [2024,"national","133817",[17],"Sultan Hamud Kasikeu- Wautu-Kyambeke- Kikoko(D515)",893.0,900.0,"n25",122],
@@ -1247,7 +1278,7 @@ const traceRecords = [
   [2025,"national","133717",[40],"Malaba - Angurai - Malakisi & Angurai- Moding- Kakamer",1205.0,1340.0,"n26",116],
   [2025,"national","134108",[18,35],"Brooke Bond - Maili - Nne - Kpkelion - Londiani/ Maili Nne - Chepseon",1398.0,1493.0,"n26",116],
   [2025,"national","133915",[33,36],"Soimet - Kapletundo- Mogogosiek & Kapletundo - Kapngoken-Kilgoris- Olososayiet Roads",1402.0,1450.0,"n26",116],
-  [2025,"national","133715",[39],"Lwakakha - Korosiondet – Tulienge- Sirisia -Namwela—Chwele",1395.0,1503.0,"n26",116],
+  [2025,"national","133715",[39],"Lwakakha - Korosiondet – Tulienge- Sirisia -Namwela – Chwele",1395.0,1503.0,"n26",116],
   [2025,"national","133703",[12],"Athi-Kimongoro- Nkinja-Ugoti-Katithine, Auki Athii-Gaiti, Kijiji-Thii-Gaiti Roads And Access To Meru",1105.0,1371.0,"n26",117],
   [2025,"national","133817",[17],"Sultan Hamud Kasikeu-Wautu-Kyambeke- Kikoko(D515)",900.0,1281.0,"n26",117],
   [2025,"national","133826",[19],"Karima A2 - Kianjege - Mukangu - Ndimaini - Karatina & Kiburu - Kabonge",1066.0,1298.0,"n26",117],
@@ -1677,6 +1708,7 @@ function renderTracing() {
   $("trace-year").value = String(year);
   $("trace-groups").value = investment.grouping;
   const prefix = "FY "+traceFY(year)+" · ";
+  const covEl=$("trace-cov-bar");if(covEl){if(current&&current.vote&&current.vote[1]>0){const vAmt=current.vote[1],aVal=Math.max(0,current.assigned||0),mVal=Math.max(0,current.multi||0),oVal=Math.max(0,current.other||0),bp=Math.min(100,100*aVal/vAmt),cp=Math.min(100-bp,100*mVal/vAmt),op=Math.max(0,100-bp-cp);covEl.innerHTML=`<div class="cov-bar"><span class="cov-seg-bloc" style="width:${bp.toFixed(1)}%"></span><span class="cov-seg-cross" style="width:${cp.toFixed(1)}%"></span><span class="cov-seg-un" style="width:${op.toFixed(1)}%"></span></div><div class="cov-legend"><span><i style="background:var(--teal)"></i>Assigned to regions: KSh ${fmt(aVal/1000,2)}bn (${fmt(bp,1)}%)</span><span><i style="background:#d4a53a"></i>Cross-region corridors: KSh ${fmt(mVal/1000,2)}bn (${fmt(cp,1)}%)</span><span><i style="background:#cfd9d8"></i>Outside selected records: KSh ${fmt(oVal/1000,2)}bn (${fmt(op,1)}%)</span></div>`;}else{covEl.innerHTML="";}}
   $("trace-headline").textContent = current.vote
     ? prefix+"KSh "+fmt(current.assigned/1000,2)+"bn of KSh "+fmt(current.vote[1]/1000,2)+"bn in "+(year<2017?"national Road Transport programme capital spending":"national Roads/Infrastructure development spending")+" can be assigned to regions ("+fmt(current.percent,1)+"%). KSh "+fmt(current.unassigned/1000,2)+"bn still needs a regional allocation."+(current.records?"":" No project-level national observation has been verified for this year.")
     : prefix+"A matching national development vote has yet to be verified for this ledger. "+(records.length ? "The evidence below identifies "+records.length+" expenditure "+(records.length===1?"record.":"records.") : "Regional expenditure is unknown for this year.");
@@ -1805,7 +1837,12 @@ function renderInvestment() {
       money(Math.abs(allGap)/annual.length)+"m per year "+direction+" expectation. The cumulative amount was "+
       fmt(100*Math.abs(allGap)/allExpected,1)+"% "+direction+" the benchmark.";
   }
-  const peak = Math.max(...periods.map(row => Math.abs(row.percent ?? 0)));
+  const allPercs = Object.values(result).flatMap(g => g.periods.map(p => Math.abs(p.percent ?? 0)));
+  const peak = Math.max(100, ...allPercs);
+  const pTitle = investment.period==="regime"?"presidential era":investment.period==="calendar"?"calendar decade":"decade";
+  if($("history-cross-title")) $("history-cross-title").textContent="All regions by "+pTitle;
+  if($("history-all-csv")) $("history-all-csv").textContent="Download all regions by "+pTitle;
+  if($("history-decades-csv")) $("history-decades-csv").textContent="Download "+pTitle+"s";
   const chart = $("history-chart"), body = $("history-rows");
   chart.replaceChildren();
   body.replaceChildren();
@@ -1855,7 +1892,7 @@ function exportInvestmentPeriods(result) {
   const records=Object.entries(result).flatMap(([name,group]) => group.periods.map(r => [
     name,investment.grouping,investment.benchmark,investment.period,r.start,r.end,r.years,r.elapsed,r.observed,
     ...(r.years ? [r.nationalSpend,r.actual,r.expected,r.gap,r.average,r.percent] : ["","","","","",""])]));
-  downloadCSV("Kenya_Regional_Road_Investment_Decades_2026-12-13.csv",
+  downloadCSV("Kenya_Regional_Road_Investment_"+(investment.period==="regime"?"Presidential_Eras":"Decades")+"_2026-12-13.csv",
     ["region","geography","benchmark","grouping","start","end","years_observed","years_elapsed","observed_years","kenya_2000_usd",
      "regional_2000_usd","expected_2000_usd","gap_2000_usd","mean_annual_gap_2000_usd","gap_pct_of_expected"], records);
 }
@@ -2157,8 +2194,8 @@ function render(){
   metric.value=s.metric;$("map-title").textContent=measures[s.metric].name;
   $("map-sub").textContent=s.network==="class_c"?"KeRRA rural Class C inventory · 2025 provisional":"OpenStreetMap network · January 2023 · estimated surface";
   const bounds=cuts();
-  for(const p of $("paths").children){const r=byCode.get(p.dataset.id),v=value(r);p.style.fill=palette[bounds.filter(b=>v>=b).length];p.classList.toggle("picked",s.ids.has(r.county_code));p.setAttribute("aria-pressed",String(s.ids.has(r.county_code)));p.setAttribute("aria-label",r.county+", "+number(v)+" "+measures[s.metric].short)}
-  $("legend").replaceChildren(...palette.map((c,i)=>{const label=i===0?"< "+bounds[0]:i===bounds.length?"≥ "+bounds[i-1]:bounds[i-1]+"–<"+bounds[i];const el=textEl("span",label);el.style.borderTopColor=c;return el}));
+  for(const p of $("paths").children){const r=byCode.get(p.dataset.id),v=value(r),ok=Number.isFinite(v);p.classList.toggle("no-denom",!ok);p.style.fill=ok?palette[bounds.filter(b=>v>=b).length]:"";p.classList.toggle("picked",s.ids.has(r.county_code));p.setAttribute("aria-pressed",String(s.ids.has(r.county_code)));p.setAttribute("aria-label",ok?r.county+", "+number(v)+" "+measures[s.metric].short:r.county+", no rural population denominator")}
+  const legItems=palette.map((c,i)=>{const label=i===0?"< "+bounds[0]:i===bounds.length?"≥ "+bounds[i-1]:bounds[i-1]+"–<"+bounds[i];const el=textEl("span",label);el.style.borderTopColor=c;return el});if(s.metric==="rural_capita"){const nd=textEl("span","No rural pop.");nd.style.borderTopColor="#496a73";legItems.push(nd)}$("legend").replaceChildren(...legItems);
   const focus=s.ids.size?rows.filter(r=>s.ids.has(r.county_code)):rows;
   const rest=rows.filter(r=>!s.ids.has(r.county_code));
   const b=s.bench==="kenya"?national:s.ids.size>0&&rest.length?pool(rest):null;
@@ -2300,11 +2337,115 @@ function bind(){
   $("run").onclick=runQuery;$("sql-csv").onclick=()=>{if(lastSQL)downloadCSV("Kenya_Road_Query_Results_2026-12-12.csv",lastSQL.columns,lastSQL.values)};
   for(const [k,v] of Object.entries(schema)){const d=document.createElement("div");d.append(textEl("dt",k),textEl("dd",v));$("fields").append(d)}
   for(const m of Object.values(measures))$("method-list").append(textEl("dt",m.name),textEl("dd",m.method));
-  window.addEventListener("hashchange",page);
+  window./* hashchange bound at boot */
   window.matchMedia("(max-width:700px)").addEventListener("change",drawZoom);
 }
+
+function initEditorialControls(){
+  // Mobile masthead menu
+  const tog = $("nav-toggle"), nav = $("primary-nav");
+  if(tog && nav){
+    tog.onclick = () => {
+      const open = nav.classList.toggle("open");
+      tog.setAttribute("aria-expanded", String(open));
+    };
+    document.addEventListener("keydown", e => {
+      if(e.key === "Escape" && nav.classList.contains("open")){
+        nav.classList.remove("open"); tog.setAttribute("aria-expanded","false"); tog.focus();
+      }
+    });
+  }
+  const wbSel = $("wb-mobile-select");
+  if(wbSel) wbSel.onchange = e => { location.hash = "#" + e.target.value; };
+  // History 2-way switch
+  document.querySelectorAll("[data-hmode]").forEach(btn => {
+    btn.onclick = () => {
+      investment.trace = btn.dataset.hmode === "ledger";
+      setHistoryMode(btn.dataset.hmode);
+      if(dataReady){ renderInvestment(); track(); }
+    };
+  });
+  // Chapter 1: Total vs Rural residents toggle
+  const popData = {
+    total: {
+      sub: "Paved rural Class C km per 10,000 total residents (2025)",
+      link: "#regions?network=class_c&measure=capita",
+      max: 2.3,
+      rows: [
+        ["Former Central Province (5)", 2.14, "gold"],
+        ["Mt. Kenya and Aberdares (10)", 1.85, "teal"],
+        ["Kalenjin-core (6 counties)", 1.78, "teal"],
+        ["Rest of Kenya (37 counties)", 0.72, "muted"]
+      ],
+      note: "Mt. Kenya has <strong>1.85 km per 10,000 residents</strong> vs <strong>0.72</strong> across the other 37 counties (a <strong>2.58×</strong> ratio). Former Central Province alone reaches <strong>2.14</strong>."
+    },
+    rural: {
+      sub: "Paved rural Class C km per 10,000 rural residents (KNBS 2019 rural share)",
+      link: "#regions?network=class_c&measure=rural_capita",
+      max: 3.8,
+      rows: [
+        ["Former Central Province (5)", 3.58, "gold"],
+        ["Mt. Kenya and Aberdares (10)", 2.80, "teal"],
+        ["Kalenjin-core (6 counties)", 2.12, "teal"],
+        ["Rest of Kenya (37 counties)", 1.03, "muted"]
+      ],
+      note: "Restricting the denominator to rural residents widens the gap to <strong>2.72×</strong> (<strong>2.80 vs 1.03</strong> per 10,000 rural residents). Former Central Province reaches <strong>3.58</strong>; Nairobi and Mombasa are 100% urban and excluded."
+    }
+  };
+  function drawPop(mode){
+    const d = popData[mode];
+    if(!$("ch-pop-bars")) return;
+    $("ch-pop-sub").textContent = d.sub;
+    $("ch-pop-note").innerHTML = d.note;
+    $("ch-pop-link").href = d.link;
+    $("ch-pop-bars").innerHTML = d.rows.map(([lbl,val,cls]) =>
+      `<div class="ed-bar-row"><div class="ed-bar-lbl"><span>${lbl}</span><strong>${val.toFixed(2)}</strong></div><div class="pos-track"><span class="pos-fill ${cls}" style="width:${(100*val/d.max).toFixed(1)}%"></span></div></div>`
+    ).join("");
+    document.querySelectorAll("[data-popmode]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.popmode === mode)));
+  }
+  document.querySelectorAll("[data-popmode]").forEach(b => { b.onclick = () => drawPop(b.dataset.popmode); });
+  drawPop("total");
+
+  // Chapter 2: Include vs Exclude Nairobi fixed-axis benchmark shift
+  const nbiData = {
+    outside: {
+      expKm: 1689, pct: 70.37, gap: "+510 km (+30.2%)",
+      link: "#economy?network=class_c&groups=historical&benchmark=outside-capital",
+      note: "With Nairobi excluded, Mt. Kenya produces <strong>32.7%</strong> of county output and holds <strong>42.6%</strong> of paved rural Class C kilometres. Seven of its ten counties still exceed expectation; Kiambu sits within 2 km of expectation (388 vs 390 km), while Murang’a has 390 km against 141 km expected."
+    },
+    all: {
+      expKm: 1226, pct: 51.08, gap: "+973 km (+79.4%)",
+      link: "#economy?network=class_c&groups=historical",
+      note: "Across all 47 counties including Nairobi, Mt. Kenya produces <strong>23.7%</strong> of county output and holds <strong>42.6%</strong> of paved rural Class C kilometres. Nine of its ten counties exceed expectation; removing Nairobi is the stricter test because the capital holds 27.4% of GDP but only 0.5 km of rural Class C road."
+    }
+  };
+  function drawNbi(mode){
+    const d = nbiData[mode];
+    if(!$("ch-econ-gap")) return;
+    $("ch-econ-gap").textContent = d.gap;
+    $("ch-econ-exp-pin").style.left = d.pct + "%";
+    $("ch-econ-exp-val").textContent = d.expKm.toLocaleString("en-KE") + " km";
+    $("ch-econ-span").style.left = d.pct + "%";
+    $("ch-econ-span").style.width = (91.63 - d.pct).toFixed(2) + "%";
+    $("ch-econ-note").innerHTML = d.note;
+    $("ch-econ-link").href = d.link;
+    document.querySelectorAll("[data-nbimode]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.nbimode === mode)));
+  }
+  document.querySelectorAll("[data-nbimode]").forEach(b => { b.onclick = () => drawNbi(b.dataset.nbimode); });
+  drawNbi("outside");
+}
+
 async function start(){
-  try{const response=await fetch("counties.geojson");if(!response.ok)throw Error();features=(await response.json()).features;rows=features.map(f=>f.properties);byCode=new Map(rows.map(r=>[r.county_code,r]));if(byCode.size!==47)throw Error();national=pool(rows);drawMap();drawZoom();bind();$("loading").hidden=true;page()}
-  catch{$("loading").hidden=false;$("loading").textContent="The county data could not be loaded. Refresh the page to try again."}
+  initEditorialControls();
+  addEventListener("hashchange", page);
+  page();
+  try{
+    const response=await fetch("counties.geojson");if(!response.ok)throw Error();
+    features=(await response.json()).features;rows=features.map(f=>f.properties);
+    byCode=new Map(rows.map(r=>[r.county_code,r]));if(byCode.size!==47)throw Error();
+    national=pool(rows);dataReady=true;drawMap();drawZoom();bind();$("loading").hidden=true;page();
+  }catch{
+    if(s.tab!=="findings"&&s.tab!=="sources"){$("loading").hidden=false;$("loading").textContent="The county data could not be loaded. Refresh the page to try again.";}
+  }
 }
 start();
