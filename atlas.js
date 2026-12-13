@@ -13,6 +13,68 @@ const blocs = {
   "Narok–Kajiado": [33,34]
 };
 const mountName = "Mt. Kenya and Aberdares";
+// Burgess et al., Harvard Dataverse file 2828691. Annual amounts are constant 2000 US dollars.
+const investmentCensuses = [ // census year, regional population, national population
+  [1962,2256800,8633700],
+  [1969,2809000,10943000],
+  [1979,4095000,15327000],
+  [1989,5699000,21445000],
+  [1999,7018580,28126958],
+  [2009,8619839,37724850]
+];
+const investmentExpenditure = [ // source year, regional road spending, national road spending
+  [1963,1722251.583984375,8089378.2001953125],
+  [1964,2507260.125,23545099.87890625],
+  [1965,2185413.42578125,22673634.2578125],
+  [1966,6033971.48046875,49331540.0703125],
+  [1967,10515315.0078125,35767741.0234375],
+  [1968,12073923.515625,61269485.24609375],
+  [1969,16989390.42578125,72761163.71679688],
+  [1970,21540095.75,79487548.8359375],
+  [1971,36195198.65625,120350287.85546875],
+  [1972,46679977.09375,126584080.24023438],
+  [1973,46146199.1875,128186677.6875],
+  [1974,71272374.78125,139501366.6484375],
+  [1975,38762146.15625,104496819.1796875],
+  [1976,26852929.26171875,64922022.42578125],
+  [1977,37336300.8125,79257943.52539062],
+  [1978,28493318.125,61693342.03125],
+  [1979,39319338.0625,86109680.36523438],
+  [1980,45018843.6875,87552513.1875],
+  [1981,39116552.03125,78818257.3359375],
+  [1982,45951209.6875,111475156.5625],
+  [1983,46669025.171875,107562910.55078125],
+  [1984,47427830.125,109560991.65625],
+  [1985,33912021.4375,86081016.015625],
+  [1986,26564231.5,74575806.3125],
+  [1987,13899075.8125,73494260.59375],
+  [1988,15811548.28125,58460405.59375],
+  [1989,16368522.859375,89028695.45507812],
+  [1990,23038350.8125,80734551.95458984],
+  [1991,17515149.90625,67200790.953125],
+  [1992,10744278.328125,57528580.24719238],
+  [1993,7384179.05859375,32492453.904296875],
+  [1994,8573818.671875,50817476.1171875],
+  [1995,11757766.275390625,53936607.88562012],
+  [1996,10586481.703125,72496644.56958008],
+  [1997,11343457.015625,62502488.6953125],
+  [1998,10680995.633789062,64056192.64746094],
+  [1999,4645778.625,40550161.681640625],
+  [2000,4049893.983154297,55646973.829833984],
+  [2001,1873971.9296875,37223280.9609375],
+  [2002,1866152.71875,62532801.40625],
+  [2003,49491.859375,49665084.609375],
+  [2004,1255248.375,61401763.884277344],
+  [2005,25526956.34375,80671576.859375],
+  [2006,94538720,162468351.421875],
+  [2007,145105047.109375,321719012.7265625],
+  [2008,97073099.5,345321368.953125],
+  [2009,211155232,456659924.7588043],
+  [2010,185445964.5,492534546.40625],
+  [2011,249449615,848874137.875]
+];
+const investment = {benchmark:"census",period:"independence"};
+const investmentCoverageEnd = 2026; // last year considered in this edition's coverage audit
 const economy = {network:"class_c",groups:"province",benchmark:"all"};
 // County codes outside the atlas's ten-county Mt. Kenya bloc, grouped by former province.
 const outsideProvinces = {
@@ -67,6 +129,9 @@ function groupTitle(){
 }
 function stateURL(){
   const u=new URL(location.href),p=new URLSearchParams();
+  if(s.tab==="history"){
+    p.set("benchmark",investment.benchmark);p.set("period",investment.period);
+  }
   if(s.tab==="economy"){
     p.set("network",economy.network);p.set("groups",economy.groups);
     if(economy.benchmark!=="all")p.set("benchmark",economy.benchmark);
@@ -89,8 +154,13 @@ function stateURL(){
 function track(){history.replaceState(null,"",stateURL())}
 function readURL(){
   const hash=location.hash.slice(1),pos=hash.indexOf("?");
-  const tab=pos<0?hash:hash.slice(0,pos);s.tab=["findings","explore","query","sources","regions","economy"].includes(tab)?tab:"findings";
+  const tab=pos<0?hash:hash.slice(0,pos);s.tab=["findings","explore","query","sources","regions","economy","history"].includes(tab)?tab:"findings";
   regional.section="";
+  if(s.tab==="history"){
+    const params=new URLSearchParams(pos<0?"":hash.slice(pos+1));
+    investment.benchmark=params.get("benchmark")==="fixed"?"fixed":"census";
+    investment.period=params.get("period")==="calendar"?"calendar":"independence";
+  }
   if(s.tab==="economy"){
     const params=new URLSearchParams(pos<0?"":hash.slice(pos+1));
     economy.network=params.get("network")==="mapped"?"mapped":"class_c";
@@ -123,11 +193,102 @@ function page(){
   document.querySelectorAll("[data-tab]").forEach(a=>{if(a.dataset.tab===s.tab)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});
   if($("sql").value!==s.sql){$("sql").value=s.sql;invalidateSQL();}
   if(s.tab==="explore")render();
+  if(s.tab==="history")renderInvestment();
   if(s.tab==="economy")renderEconomy();
   if(s.tab==="regions"){
     renderRegions();
     if(regional.section==="density")requestAnimationFrame(focusDensity);
   }
+}
+function annualInvestment() {
+  return investmentExpenditure.map(([year, actual, nationalSpend]) => {
+    const census = investment.benchmark === "fixed" ? investmentCensuses[0] :
+      investmentCensuses.findLast(([censusYear]) => censusYear <= year);
+    const [censusYear, regionPopulation, nationalPopulation] = census;
+    const expected = nationalSpend * regionPopulation / nationalPopulation;
+    return {year, actual, nationalSpend, expected, gap:actual-expected,
+      censusYear, regionPopulation, nationalPopulation};
+  });
+}
+
+function investmentPeriods(annual) {
+  const first = investment.period === "calendar" ? 1960 : 1963;
+  const periods = [];
+  for (let decade = first; decade <= investmentCoverageEnd; decade += 10) {
+    const start = Math.max(decade, 1963);
+    const end = Math.min(decade+9, investmentCoverageEnd);
+    const entries = annual.filter(row => row.year >= start && row.year <= end);
+    const sum = key => entries.reduce((total, row) => total+row[key], 0);
+    const actual = sum("actual"), expected = sum("expected"), gap = actual-expected;
+    const years = entries.length;
+    periods.push({start, end, years, elapsed:end-start+1, actual, expected, gap,
+      nationalSpend:sum("nationalSpend"), average:years ? gap/years : null,
+      percent:expected ? 100*gap/expected : null,
+      observed:entries.map(row => row.year).join(" ")});
+  }
+  return periods;
+}
+
+function renderInvestment() {
+  $("history-period").value = investment.period;
+  $("history-benchmark").value = investment.benchmark;
+  const annual = annualInvestment(), periods = investmentPeriods(annual);
+  const complete = periods.filter(row => row.years === 10);
+  const average = complete.reduce((sum, row) => sum+row.gap, 0)/complete.length;
+  const money = amount => fmt(amount/1000000, 2);
+  const gapMoney = amount => signed(amount/1000000, 2);
+  $("history-average").textContent = "US$"+money(Math.abs(average))+"m "+(average >= 0 ? "above" : "below");
+  $("history-average-note").textContent = "Mean difference from the population benchmark across "+complete.length+
+    " complete decades ("+complete[0].start+"–"+complete.at(-1).end+"), in constant 2000 dollars. "+
+    complete.filter(row => row.gap>0).length+" of those decades were above the benchmark.";
+  const allGap = annual.reduce((sum, row) => sum+row.gap, 0);
+  const allExpected = annual.reduce((sum, row) => sum+row.expected, 0);
+  const direction = allGap >= 0 ? "above" : "below";
+  $("history-all-years").textContent = "Across all "+annual.length+" observed years (1963–2011), spending averaged US$"+
+    money(Math.abs(allGap)/annual.length)+"m per year "+direction+" expectation. The cumulative amount was "+
+    fmt(100*Math.abs(allGap)/allExpected,1)+"% "+direction+" the benchmark.";
+  const peak = Math.max(...periods.map(row => Math.abs(row.percent ?? 0)));
+  const chart = $("history-chart"), body = $("history-rows");
+  chart.replaceChildren();
+  body.replaceChildren();
+  for (const row of periods) {
+    const label = row.start+"–"+row.end;
+    const cells = [label,row.years+" / "+row.elapsed];
+    if (row.years) {
+      cells.push(money(row.nationalSpend),money(row.actual),money(row.expected),
+        gapMoney(row.gap),gapMoney(row.average),signed(row.percent)+"%");
+      const line = document.createElement("div");
+      line.className = "history-bar";
+      const track = document.createElement("span"), bar = document.createElement("i");
+      track.className = "history-track";
+      bar.className = row.gap < 0 ? "below" : "above";
+      bar.style.width = (50*Math.abs(row.percent)/peak)+"%";
+      track.setAttribute("aria-hidden","true");
+      track.append(bar);
+      line.append(textEl("span",row.years < row.elapsed ? label+"*" : label),track,textEl("b",signed(row.percent)+"%"));
+      chart.append(line);
+    } else {
+      cells.push("—","—","—","—","—","—");
+    }
+    const tr = document.createElement("tr");
+    const th = textEl("th",cells.shift()); th.scope = "row"; tr.append(th);
+    for (const value of cells) tr.append(textEl("td",value));
+    body.append(tr);
+  }
+  const partial = periods.find(row => row.years && row.years < row.elapsed);
+  $("history-coverage").textContent = (partial ? "* "+partial.start+"–"+partial.end+" uses "+partial.years+
+    " observed years ("+partial.start+"–2011). " : "")+
+    "Dashes mark years without comparable expenditure data. Missing years contribute to neither the sums nor the averages.";
+  $("history-decades-csv").onclick = () => downloadCSV("Mt_Kenya_Road_Investment_Decades_2026-12-13.csv",
+    ["benchmark","grouping","start","end","years_observed","years_elapsed","observed_years","kenya_2000_usd",
+     "regional_2000_usd","expected_2000_usd","gap_2000_usd","mean_annual_gap_2000_usd","gap_pct_of_expected"],
+    periods.map(r => [investment.benchmark,investment.period,r.start,r.end,r.years,r.elapsed,r.observed,
+      ...(r.years ? [r.nationalSpend,r.actual,r.expected,r.gap,r.average,r.percent] : ["","","","","",""])]));
+  $("history-years-csv").onclick = () => downloadCSV("Mt_Kenya_Road_Investment_Annual_2026-12-13.csv",
+    ["year","benchmark","census_year","regional_population","national_population","kenya_2000_usd",
+      "regional_2000_usd","expected_2000_usd","gap_2000_usd"],
+    annual.map(r => [r.year,investment.benchmark,r.censusYear,r.regionPopulation,r.nationalPopulation,
+      r.nationalSpend,r.actual,r.expected,r.gap]));
 }
 function focusDensity(){
   $("density-title").focus({preventScroll:true});
@@ -474,6 +635,8 @@ async function share(){
   catch{$("share-url").value=url;$("linkbox").showModal();$("share-url").select()}
 }
 function bind(){
+  $("history-period").onchange=e=>{investment.period=e.target.value;renderInvestment();track()};
+  $("history-benchmark").onchange=e=>{investment.benchmark=e.target.value;renderInvestment();track()};
   $("econ-network").onchange=e=>{economy.network=e.target.value;renderEconomy();track()};
   $("econ-groups").onchange=e=>{economy.groups=e.target.value;renderEconomy();track()};
   $("econ-benchmark").onchange=e=>{economy.benchmark=e.target.value;renderEconomy();track()};
